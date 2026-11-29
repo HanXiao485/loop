@@ -37,6 +37,7 @@ __pycache__/
 .*
 **/.*
 !.gitignore
+!.gitmodules
 *.swp
 *.swo
 
