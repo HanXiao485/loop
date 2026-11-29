@@ -6,6 +6,7 @@ Panels:
       Expanded:
         - /Global Options1
         - /Status1
+        - /Image1
         - /Odometry1/Shape1
       Splitter Ratio: 0.4882352948188782
     Tree Height: 526
@@ -91,7 +92,7 @@ Visualization Manager:
       Value: true
     - Class: rviz/Image
       Enabled: true
-      Image Topic: /cam_detection/image_raw
+      Image Topic: /cam_detection/detection_image
       Max Value: 1
       Median window: 5
       Min Value: 0
@@ -253,8 +254,7 @@ Visualization Manager:
       Marker Topic: /steel_bar_markers
       Name: MarkerArray
       Namespaces:
-        steel_bar_box: true
-        steel_bar_text: true
+        {}
       Queue Size: 100
       Value: true
   Enabled: true
