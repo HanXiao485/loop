@@ -1,0 +1,6 @@
+<launch>
+    <node name="custom_trajectory_publisher" pkg="waypoints_csv" type="custom_trajectory_publisher" output="screen">
+        <!-- 加载 YAML 参数文件 -->
+        <rosparam file="$(find waypoints_csv)/config/custom_trajectory.yaml" command="load"/>
+    </node>
+</launch>

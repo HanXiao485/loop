@@ -1,0 +1,4 @@
+# 手动变焦
+int8 direction                   # 变焦方向 (-1=缩小, 0=停止, 1=放大)
+---
+bool success

@@ -1,0 +1,9 @@
+std_msgs/Header header
+int32 id
+geometry_msgs/Point center
+geometry_msgs/Point endpoint_lower
+geometry_msgs/Point endpoint_upper
+geometry_msgs/Vector3 direction
+float64 length
+float64 radius_hint
+int32 count

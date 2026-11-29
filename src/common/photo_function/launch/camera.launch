@@ -1,0 +1,89 @@
+<?xml version="1.0"?>
+<launch>
+    <!-- 摄像头类型选择 -->
+    <arg name="camera_type" default="triaxial_dual_spectrum" doc="摄像头类型: a8_mini, usb_camera, triaxial_dual_spectrum" />
+    
+    <arg name="camera_ip" default="" />
+    <arg name="camera_port" default="" />
+    <arg name="enable_rtsp" default="true" />
+    
+    <!-- USB摄像头专用参数 -->
+    <arg name="camera_index" default="0" />
+    <arg name="image_width" default="1920" />
+    <arg name="image_height" default="1080" />
+    <arg name="fps" default="30" />
+    
+    <!-- 通用参数 (所有摄像头共享) -->
+    <arg name="save_path" default="$(find photo_function)/data/image" />
+    <arg name="publish_image" default="true" />
+    <arg name="frame_id" default="" />
+    <arg name="publish_rate" default="10.0" />
+    <arg name="image_topic" default="" />
+    
+    <!-- 系统参数 -->
+    <arg name="node_name" default="camera_service" />
+    
+    <!-- ======================================== -->
+    <!-- 摄像头参数配置 -->
+    <!-- ======================================== -->
+    
+    <!-- ======================================== -->
+    <!-- 服务节点启动 -->
+    <!-- ======================================== -->
+    
+    <!-- A8 Mini 摄像头服务 -->
+    <group if="$(eval arg('camera_type') == 'a8_mini')">
+        <node name="$(arg node_name)" pkg="photo_function" type="a8_mini_service_node" output="screen">
+            <!-- A8 Mini 专用参数 -->
+            <param name="camera_ip" value="$(eval arg('camera_ip') if arg('camera_ip') else '192.168.144.25')" />
+            <!-- 通用参数 -->
+            <param name="save_path" value="$(arg save_path)" />
+            <param name="publish_image" value="$(arg publish_image)" />
+            <param name="image_topic" value="$(eval arg('image_topic') if arg('image_topic') else '/a8_cam/image_raw')" />
+            <param name="frame_id" value="$(eval arg('frame_id') if arg('frame_id') else '/a8_cam')" />
+            <param name="enable_rtsp" value="$(arg enable_rtsp)" />
+            <param name="publish_rate" value="$(arg publish_rate)" />
+        </node>
+    </group>
+    
+    <!-- USB摄像头服务 -->
+    <group if="$(eval arg('camera_type') == 'usb_camera')">
+        <node name="$(arg node_name)" pkg="photo_function" type="usb_camera_service_node" output="screen">
+            <!-- USB摄像头专用参数 -->
+            <param name="camera_index" value="$(arg camera_index)" />
+            <param name="image_width" value="$(arg image_width)" />
+            <param name="image_height" value="$(arg image_height)" />
+            <param name="fps" value="$(arg fps)" />
+            <!-- 通用参数 -->
+            <param name="frame_id" value="$(eval arg('frame_id') if arg('frame_id') else '/usb_cam')" />
+            <param name="publish_rate" value="$(arg publish_rate)" />
+            <param name="image_topic" value="$(eval arg('image_topic') if arg('image_topic') else '/usb_cam/image_raw')" />
+            <param name="save_path" value="$(arg save_path)" />
+            <param name="enable_rtsp" value="$(arg enable_rtsp)" />
+            <param name="publish_image" value="$(arg publish_image)" />
+        </node>
+    </group>
+    
+    <!-- 三轴双光摄像头服务 -->
+    <group if="$(eval arg('camera_type') == 'triaxial_dual_spectrum')">
+        <node name="$(arg node_name)" pkg="photo_function" type="triaxial_dual_spectrum_service_node" output="screen">
+            <!-- 三轴双光摄像头专用参数 -->
+            <param name="camera_ip" value="$(eval arg('camera_ip') if arg('camera_ip') else '192.168.42.114')" />
+            <param name="camera_port" value="$(eval arg('camera_port') if arg('camera_port') else '49125')" />
+            <!-- 通用参数 -->
+            <param name="enable_rtsp" value="$(arg enable_rtsp)" />
+            <param name="save_path" value="$(arg save_path)" />
+            <param name="publish_image" value="$(arg publish_image)" />
+            <param name="image_topic" value="$(eval arg('image_topic') if arg('image_topic') else '/triaxial_dual_spectrum/image_raw')" />
+            <param name="frame_id" value="$(eval arg('frame_id') if arg('frame_id') else '/triaxial_dual_spectrum')" />
+            <param name="publish_rate" value="$(arg publish_rate)" />
+        </node>
+    </group>
+    
+    <!-- 如果摄像头类型不支持，显示错误信息 -->
+    <group unless="$(eval arg('camera_type') in ['a8_mini', 'usb_camera', 'triaxial_dual_spectrum'])">
+        <node name="error_node" pkg="photo_function" type="camera_error_node.py" output="screen">
+            <param name="error_message" value="不支持的摄像头类型: $(arg camera_type). 支持的类型: a8_mini, usb_camera, triaxial_dual_spectrum" />
+        </node>
+    </group>
+</launch>

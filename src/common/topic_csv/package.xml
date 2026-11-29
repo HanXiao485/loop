@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>topic_csv</name>
+  <version>1.0.0</version>
+  <description>ROS package for recording topics to CSV files</description>
+  
+  <maintainer email="user@todo.com">User</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+  
+  <depend>rospy</depend>
+  <depend>std_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>nav_msgs</depend>
+  
+  <export>
+  </export>
+</package>
+

@@ -1,0 +1,69 @@
+input_cluster_topic: /cluster_boxes  # 输入聚类框话题，订阅来自感知节点的 MarkerArray。
+odom_topic: /Odometry  # 里程计话题，作为规划起点来源。
+path_topic: /loop_planner_path  # 输出路径话题前缀，单个目标会在后面追加目标 id。
+
+# true：为每个检测到的目标框中心都发布一条路径。
+# false：只选择距离当前起点最近的目标框发布路径。
+publish_all_paths: true
+
+# 当 publish_all_paths 为 true 时，最多发布多少个目标框路径。
+# 这个参数用于防止检测框过多时一次性发布太多话题。
+max_goal_count: 0
+
+# RViz Publish Point selection.
+steel_bar_info_topic: /steel_bar_info
+clicked_point_topic: /clicked_point
+selected_id_topic: /selected_cluster_id
+
+# 规划坐标系。
+# 当前默认使用 camera_init，与感知侧 tracking_frame 保持一致；如需切换到 odom 或 map，请同步检查 TF 链。
+path_frame_id: "camera_init"
+
+# 输出路径的采样点数量。
+# 该值越大，轨迹越平滑，但发布和后处理开销也会增加。
+sample_count: 10
+
+# 内侧控制点的横向偏移比例，用于让路径从起点到目标点之间形成明显弯曲。
+# 数值越大，路径越偏离直线连线；若设为 0，则轨迹会更接近直线。
+lateral_offset_ratio: 0.0
+
+# 内侧控制点允许的最大横向偏移量。
+# 该值用于限制 lateral_offset_ratio 过大时的弯曲幅度。
+max_lateral_offset: 0.0
+
+# TF 变换等待超时时间，单位秒。
+# 当输入框和规划坐标系不一致时，节点会在该时间内尝试完成坐标变换。
+tf_timeout: 0.1
+
+# 是否发布调试标记。
+# 开启后会额外发布目标点和采样曲线的可视化标记，方便在 RViz 中观察轨迹形状。
+publish_debug_marker: false
+
+# 目标点 z 方向偏移量，单位米。
+# 最终发布的路径目标高度 = 检测框中心 z + goal_z_offset。
+# 设为 0.0 表示直接使用检测到的高度；设为正值可抬高路径/目标点高度。
+goal_z_offset: 1.0
+
+# --------------------
+# 细长钢条规划节点参数
+# --------------------
+steel_bar_info_topic: /steel_bar_info  # 钢条检测节点输出的结构化信息话题。
+clicked_point_topic: /clicked_point  # RViz Publish Point 输出的话题。
+selected_id_topic: /selected_cluster_id  # 选中的钢条 ID 输出话题。
+path_topic: /loop_planner_path  # 规划输出路径话题前缀。
+path_frame_id: "camera_init"  # 规划坐标系；默认与感知侧 tracking_frame 保持一致。如需切换到 odom 或 map，请同步检查 TF 链。
+
+sample_count: 40  # 路径采样点数量。
+publish_all_paths: true  # 是否为每个钢条都发布一条路径。
+max_goal_count: 0  # 0 表示不限制路径数量，确保任意检测目标都可选择。
+tf_timeout: 0.1  # TF 变换等待时间，单位秒。
+publish_debug_marker: false  # 是否发布调试标记。
+
+start_tangent_length_ratio: 0.25  # 起点切向控制长度相对起终点距离的比例。
+start_tangent_length_max: 2.0  # 起点切向控制长度上限，单位米。
+end_tangent_length_ratio: 0.35  # 终点切向控制长度相对钢条长度的比例。
+end_tangent_length_max: 1.5  # 终点切向控制长度上限，单位米。
+goal_endpoint_mode: upper  # 钢条终点选择策略：upper 表示选择更高的顶点，nearest 表示选择更靠近无人机的一端。
+goal_position_bias_x: 0.0  # 终点在 path_frame_id 坐标系 X 方向的偏置，单位米。
+goal_position_bias_y: 0.0  # 终点在 path_frame_id 坐标系 Y 方向的偏置，单位米。
+goal_position_bias_z: 1.0  # 终点在 path_frame_id 坐标系 Z 方向的偏置，单位米。

@@ -1,0 +1,7 @@
+float32 cpu_total_usage_percent
+float32 cpu_total_frequency_mhz
+float32 mem_total_usage_percent
+float32[8] cpu_core_usage_percent
+float32[8] cpu_core_frequency_mhz
+uint8 mode
+

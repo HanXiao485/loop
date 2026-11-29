@@ -1,0 +1,40 @@
+# 输入话题
+steel_bar_info_topic: /steel_bar_info
+selected_point_topic: /clicked_point
+odom_topic: /Odometry
+map_to_odom_topic: /map_to_odom
+
+# 输出话题
+path_topic: /loop_planner_map/path
+waypoint_topic: /waypointslist
+target_endpoint_topic: /loop_planner_map/target_endpoint_upper
+# 选中的钢条坐标点（使用标准 geometry_msgs/PointStamped）
+selected_bar_info_topic: /loop_planner_map/selected_steel_bar_info
+marker_topic: /loop_planner_map/markers
+
+# 地图坐标系（用于识别结果）
+path_frame_id: map
+
+# 行为参数
+sample_count: 2
+tf_timeout: 0.1
+publish_debug_marker: true
+publish_waypointslist: true
+
+# 轨迹形状参数
+start_tangent_length_ratio: 0.25
+start_tangent_length_max: 2.0
+end_tangent_length_ratio: 0.35
+end_tangent_length_max: 1.5
+
+# 目标选择：用户输入点到钢条中心/端点上端的加权距离
+steel_bar_distance_weight: 1.0
+endpoint_distance_weight: 0.5
+
+# 若 true，允许 RViz Publish Point 通过 /clicked_point 输入目标点
+allow_clicked_point: true
+
+# 最终目标点位置偏置（在规划/实时里程计坐标系中叠加）
+goal_position_bias_x: -1.0
+goal_position_bias_y: 0.0
+goal_position_bias_z: 1.0

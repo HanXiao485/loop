@@ -1,0 +1,15 @@
+<launch>
+    <!-- Launch 3 nodes as below
+    At development stage, each node should be launched in a separated terminal to view the output -->
+
+    <!-- This node will launch the ROS driver for Realsense T265 -->
+    <!-- <include file="$(find livox_ros_driver)/launch/rviz_MID360.launch"/> -->
+    <include file="$(find livox_ros_driver)/launch_ROS1/msg_MID360.launch"/>
+
+    <!-- This node will launch MAVROS -->
+    <!-- <include file="$(find mavros)/launch/px4.launch"/> -->
+
+    <!-- This node will launch the node that bridges realsense-ros and MAVROS -->
+    <!-- <include file="$(find pointcloud_to_laserscan)/launch/sample_node_mid360.launch"/> -->
+    <include file="$(find pointcloud_to_laserscan)/launch/sample_node_mid360.launch"/>
+</launch>

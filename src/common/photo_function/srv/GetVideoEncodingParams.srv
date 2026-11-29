@@ -1,0 +1,10 @@
+# 获取云台相机编码参数
+uint8 stream_type                # 请求的流类型 (0=录像流, 1=主码流, 2=副码流)
+---
+bool success
+uint8 stream_type_resp           # 流类型 (0=录像流, 1=主码流, 2=副码流)
+uint8 video_enc_type             # 视频编码类型 (1=H264, 2=H265)
+uint16 resolution_l              # 分辨率宽度
+uint16 resolution_h              # 分辨率高度
+uint16 video_bitrate             # 视频码率 (Kbps)
+uint8 video_frame_rate           # 帧率

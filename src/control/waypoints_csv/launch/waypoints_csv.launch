@@ -1,0 +1,9 @@
+
+<launch>
+
+	<node pkg="waypoints_csv" type="waypoints_csv" name="waypoints_csv" output="screen">
+		<param name="file_name" value="/waypoints/test.csv" />
+		<remap from="/pub_waypoints" to="/waypointslist" />
+	</node>
+
+</launch>

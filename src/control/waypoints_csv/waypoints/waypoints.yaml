@@ -1,0 +1,45 @@
+
+# uint8 frame：坐标系；30表示全局gps坐标系，31表示局部坐标系
+# uint16 command：航点有效标志位；默认为10000
+# bool is_current：未定义；默认为false
+# bool autocontinue：未定义；默认为false
+# float32 param1：航点动作；1：无动作，2：等待3秒，3：拍照，2秒超时
+# float32 param2：模态；0：车模式航点，1：飞机模式航点
+# float32 param3：速度，还未使用，当前发送无效；默认为0
+# float32 param4：偏航角，单位弧度
+# float64 x_lat：gps坐标系经度，局部坐标系x
+# float64 y_long：gps坐标系维度，局部坐标系y
+# float64 z_alt：gps坐标系高度，局部坐标系z
+#      坐标系    航点动作        模态        速度         偏航角       x_lat       y_long        z_alt
+#waypoints:
+#  - { frame: 31, param1: 0.0, param2: 1.0, param3: 0.0, param4: 0.0, x_lat: 0.0, y_long: 0.0, z_alt: 0.7 } #起飞
+#  - { frame: 31, param1: 1.0, param2: 1.0, param3: 0.0, param4: 0.0, x_lat: 3.0, y_long: 0.0, z_alt: 0.7 } #前飞5m后等待3s
+#  - { frame: 31, param1: 0.0, param2: 1.0, param3: 0.0, param4: -1.57, x_lat: 3.0, y_long: -3.0, z_alt: 0.7 } #偏航90度后右飞5m
+#  - { frame: 31, param1: 1.0, param2: 1.0, param3: 0.0, param4: -3.14, x_lat: 0.0, y_long: -3.0, z_alt: 0.7 } #再偏航90度后往后5m回到原本x位置后等待3s
+#  - { frame: 31, param1: 1.0, param2: 1.0, param3: 0.0, param4: 1.57, x_lat: 0.0, y_long: 0.0, z_alt: 0.7 } #左飞5m回到原本起飞悬停位置
+
+waypoints:
+
+# # waypoint 26.5.09
+#   - { frame: 31, param1: 0.0, param2: 1.0, param3: 0.0, param4: 0.0, x_lat: 0.0, y_long: 0.0, z_alt: 0.8 }
+#   - { frame: 31, param1: 0.0, param2: 1.0, param3: 0.0, param4: 0.0, x_lat: 0.0, y_long: 0.0, z_alt: 1.0 }
+  
+# # waypoint 26.5.09
+ - { frame: 31, param1: 0.0, param2: 1.0, param3: 0.0, param4: 0.0, x_lat: 0.0, y_long: 0.0, z_alt: 1.0 }
+ - { frame: 31, param1: 0.0, param2: 1.0, param3: 0.0, param4: 0.0, x_lat: 1.0, y_long: 0.0, z_alt: 1.0 }
+ - { frame: 31, param1: 0.0, param2: 1.0, param3: 0.0, param4: 0.0, x_lat: 1.0, y_long: 1.0, z_alt: 1.0 }
+ - { frame: 31, param1: 0.0, param2: 1.0, param3: 0.0, param4: 0.0, x_lat: 0.0, y_long: 1.0, z_alt: 1.0 }
+ - { frame: 31, param1: 0.0, param2: 1.0, param3: 0.0, param4: 0.0, x_lat: 0.0, y_long: 0.0, z_alt: 1.0 }
+ - { frame: 31, param1: 0.0, param2: 1.0, param3: 0.0, param4: 0.0, x_lat: 0.0, y_long: 0.0, z_alt: 0.2 }
+
+# # # waypoint 26.5.09
+#  - { frame: 31, param1: 0.0, param2: 1.0, param3: 0.0, param4: 0.0, x_lat: 0.0, y_long: 0.0, z_alt: 1.0 }
+#  - { frame: 31, param1: 0.0, param2: 1.0, param3: 0.0, param4: 0.0, x_lat: 0.0, y_long: 0.0, z_alt: 1.2 }
+#  - { frame: 31, param1: 0.0, param2: 1.0, param3: 0.0, param4: 0.0, x_lat: 0.0, y_long: 0.0, z_alt: 1.0 }
+
+
+
+  
+# # landing测试
+#   - { frame: 31, param1: 0.0, param2: 1.0, param3: 0.0, param4: 0.0, x_lat: 0.0, y_long: 0.0, z_alt: 0.6 } #起飞
+#   - { frame: 31, param1: 0.0, param2: 1.0, param3: 0.0, param4: 0.0, x_lat: 0.0, y_long: 0.0, z_alt: 0 } #起飞

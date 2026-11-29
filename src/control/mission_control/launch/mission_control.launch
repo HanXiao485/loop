@@ -1,0 +1,13 @@
+
+<launch>
+
+	<node pkg="mission_control" type="mission_control" name="mission_control" output="screen">
+		<!-- <param name="resolution" value="0.05" /> -->
+		<!-- <param name="frame_id" type="string" value="odom_combined" /> -->
+		<!-- <param name="sensor_model/max_range" value="5.0" /> -->
+		<!-- <remap from="/local_waypoints" to="/pub_waypoints" /> -->
+		<remap from="/local_waypoints" to="/waypointslist" />
+		<remap from="/flycar_goal" to="/move_base_simple/goal" />
+	</node>
+
+</launch>

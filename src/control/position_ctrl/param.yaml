@@ -1,0 +1,15 @@
+nav_state:
+  type: int8
+  description: "Current navigation state of the waypoint navigator"
+  value: 
+    0: "STATE_MANUAL" # 手动模式
+    1: "STATE_AUTO_WAIT_WAYPOINTS" # 自动模式，等待航点
+    2: "STATE_AUTO_EXECUTE_WAYPOINT" # 自动模式，执行航点
+    3: "STATE_AUTO_PERFORM_ACTION" # 自动模式，执行航点动作
+    4: "STATE_AUTO_MISSION_COMPLETE" # 自动模式，航线完成
+    5: "YAW_ADJUST" # 自动模式，偏航调整
+    6: "EMERGENCY_STOP" # 自动模式，紧急停止
+    7: "WAYPOINT_REACHED" # 自动模式，航点到达减速停止段，暂未使用
+    8: "TAKEOFF" # 自动模式，起飞
+    9: "LAND" # 自动模式，降落
+  default: 0

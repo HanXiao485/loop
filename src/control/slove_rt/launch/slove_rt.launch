@@ -1,0 +1,5 @@
+<launch>
+  <node pkg="slove_rt" type="slove_rt" name="slove_rt" output="screen"/>
+  <!-- <node pkg="tf" name="base" type="static_transform_publisher" args="0 0 0 0 0 0 gps_frame gps_odom 100"/> -->
+</launch>
+

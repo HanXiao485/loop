@@ -1,0 +1,7 @@
+version_generator节点
+
+版本号生成节点，能够通过git数据获取软件的git版本号
+
+直接运行节点即可打印当前软件版本信息
+
+rosrun version_generator version_generator_node

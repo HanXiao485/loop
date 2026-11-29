@@ -1,0 +1,5 @@
+# Absolute zoom multiple, e.g. 4.5.
+float32 zoom
+---
+bool success
+string message

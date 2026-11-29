@@ -1,0 +1,5 @@
+# 0: lock, 1: follow, 2: FPV
+uint8 mode
+---
+bool success
+string message

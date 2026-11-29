@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<launch>
+    <!-- 运行joy_pub节点 -->
+    <node pkg="joy_pub" type="joy_pub" respawn="false" name="joy_pub" output="screen" clear_params="true">
+        <!-- <param name="/output_rate" value="20" /> -->
+
+        <!-- <remap from="/move_base_simple/goal" to="/car_goal"/> -->
+    </node>
+</launch>

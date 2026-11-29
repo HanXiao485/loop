@@ -1,0 +1,104 @@
+<!-- 根标签，必须声明 xmlns:xacro -->
+<robot name="track" xmlns:xacro="http://ros.org/wiki/xacro" >
+	<xacro:macro name="wheel" params="type parent num">
+		<xacro:if value="${type == 'left'}">
+			<xacro:property name="flag" value="1" />
+		</xacro:if>
+		<xacro:if value="${type == 'right'}">
+			<xacro:property name="flag" value="-1" />
+		</xacro:if>
+		<xacro:if value="${num == 1}">
+			<xacro:property name="bias" value="0.16" />
+		</xacro:if>
+		<xacro:if value="${num == 2}">
+			<xacro:property name="bias" value="0.096" />
+		</xacro:if>
+		<xacro:if value="${num == 3}">
+			<xacro:property name="bias" value="0.032" />
+		</xacro:if>
+		<xacro:if value="${num == 4}">
+			<xacro:property name="bias" value="-0.032" />
+		</xacro:if>
+		<xacro:if value="${num == 5}">
+			<xacro:property name="bias" value="-0.096" />
+		</xacro:if>
+		<xacro:if value="${num == 6}">
+			<xacro:property name="bias" value="-0.16" />
+		</xacro:if>
+
+		<link name="${type}_wheel${num}">
+			<inertial>
+				<mass value="0.011"/>
+				<origin xyz="0 0 0" rpy="0 0 0" />
+				<inertia ixx="0.004489" ixy="0" ixz="0"
+						iyy="0.002594" iyz="0" izz ="0.002594"/>
+			</inertial>
+			<collision name="${type}_wheel${num}_collision">
+				<origin xyz="0 0 0" rpy="1.57 0 0" />
+				<geometry>
+					<cylinder length="0.015" radius="0.025"/>
+				</geometry>
+			</collision>
+			<visual name="${type}_wheel${num}_visual">
+				<origin xyz="0 0 0" rpy="1.57 0 0" />
+				<geometry>
+					<cylinder length="0.015" radius="0.025"/>
+				</geometry>
+				<material name="gray">
+					<color rgba="0.75 0.75 0.75 0.6"/>
+				</material>
+			</visual>
+		</link>
+
+		<joint name="${type}_track_${type}_wheel${num}_j" type="continuous">
+			<parent link="${type}_track"/>
+			<child link="${type}_wheel${num}"/>
+			<!-- <origin rpy="0  0  0" xyz="${bias} ${flag * 0.008} -0.05"/> -->
+			<origin rpy="0  0  0" xyz="${bias} ${flag * 0.008} -0.052"/>
+			<axis xyz="0  1  0"/>
+		</joint>
+		<gazebo reference="${type}_wheel${num}">
+			<material>Gazebo/Blue</material>
+		</gazebo>
+	</xacro:macro>
+
+	<xacro:wheel type="left" parent="left_track" num="1"/>
+	<xacro:wheel type="left" parent="left_track" num="2"/>
+	<xacro:wheel type="left" parent="left_track" num="3"/>
+	<xacro:wheel type="left" parent="left_track" num="4"/>
+	<xacro:wheel type="left" parent="left_track" num="5"/>
+	<xacro:wheel type="left" parent="left_track" num="6"/>
+
+	<xacro:wheel type="right" parent="right_track" num="1"/>
+	<xacro:wheel type="right" parent="right_track" num="2"/>
+	<xacro:wheel type="right" parent="right_track" num="3"/>
+	<xacro:wheel type="right" parent="right_track" num="4"/>
+	<xacro:wheel type="right" parent="right_track" num="5"/>
+	<xacro:wheel type="right" parent="right_track" num="6"/>
+
+    <gazebo>
+        <plugin name="wheel_tracked_vehicle_controller" filename="libWheelTrackedVehiclePlugin_tr.so">
+            <left_joint>left_track_left_wheel1_j</left_joint>
+            <right_joint>right_track_right_wheel1_j</right_joint>
+            <left_joint>left_track_left_wheel2_j</left_joint>
+            <right_joint>right_track_right_wheel2_j</right_joint>
+            <left_joint>left_track_left_wheel3_j</left_joint>
+            <right_joint>right_track_right_wheel3_j</right_joint>
+            <left_joint>left_track_left_wheel4_j</left_joint>
+            <right_joint>right_track_right_wheel4_j</right_joint>
+            <left_joint>left_track_left_wheel5_j</left_joint>
+            <right_joint>right_track_right_wheel5_j</right_joint>
+            <left_joint>left_track_left_wheel6_j</left_joint>
+            <right_joint>right_track_right_wheel6_j</right_joint>
+            <track_mu>2.0</track_mu>
+            <track_mu2>1.5</track_mu2>
+        </plugin>
+        
+        <plugin name="tracked_drive" filename="libgazebo_ros_tracked_drive_tr.so">
+			<commandTopic>cmd_vel</commandTopic>
+			<pubTopic>/cmd_vel_twist</pubTopic>
+			<legacyMode>1</legacyMode>
+        </plugin>
+    </gazebo>
+
+</robot>

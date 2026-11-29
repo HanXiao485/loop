@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<launch>
+    <!-- position_ctrl -->
+    <node pkg="position_ctrl" type="waypoint_navigator" name="waypoint_navigator" output="screen">
+        <rosparam command="load" file="$(find position_ctrl)/config/config.yaml" />
+        <!-- 如果需要重映射话题，可以取消下面的注释 -->
+        <!-- <remap from="/move_base_simple/goal" to="/car_goal"/> -->
+    </node>
+</launch>

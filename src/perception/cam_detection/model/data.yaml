@@ -1,0 +1,9 @@
+path: /home/zxp/yolo_project/dataset
+
+train: images/train
+val: images/val
+
+names:
+  0: seawall
+  1: rail
+  2: pyramid

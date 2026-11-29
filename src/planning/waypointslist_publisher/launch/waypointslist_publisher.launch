@@ -1,0 +1,8 @@
+<launch>
+  <node pkg="waypointslist_publisher"
+        type="waypointslist_publisher"
+        name="waypointslist_publisher"
+        output="screen">
+    <rosparam file="$(find waypointslist_publisher)/config/params.yaml" command="load" />
+  </node>
+</launch>

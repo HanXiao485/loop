@@ -1,0 +1,9 @@
+# 获取云台姿态数据（角度和角速度）
+---
+bool success
+float32 yaw                      # 转向角度(度)
+float32 pitch                    # 俯仰角度(度)
+float32 roll                     # 横滚角度(度)
+float32 yaw_velocity             # 转向角速度(度/秒)
+float32 pitch_velocity           # 俯仰角速度(度/秒)
+float32 roll_velocity            # 横滚角速度(度/秒)

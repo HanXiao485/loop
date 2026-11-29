@@ -1,0 +1,22 @@
+# 坐标系参数
+target_frame: "base_link" # "body" # "base_link"
+transform_tolerance: 0.01
+
+# 动态高度过滤参数
+min_height: 0.1 # 向下延伸高度
+max_height: 0.2 # 向上延伸高度
+
+# 激光扫描参数
+angle_min: -3.1415 # -π 到 π (全向扫描)
+angle_max: 3.1415
+angle_increment: 0.0087 # 约0.5度
+scan_time: 0.1
+range_min: 0.1
+range_max: 40.0
+use_inf: true
+inf_epsilon: 1.0
+
+# 话题配置 (可选)
+cloud_topic: "/cloud_registered"
+odom_topic: "/Odometry"
+scan_topic: "/scan_obstacle"

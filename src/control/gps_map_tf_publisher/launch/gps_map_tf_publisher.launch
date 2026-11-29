@@ -1,0 +1,30 @@
+<launch>
+  <node pkg="gps_map_tf_publisher" type="gps_map_tf_publisher" name="gps_map_tf_publisher" output="screen">
+  </node>
+  <!-- <node pkg="tf" name="base" type="static_transform_publisher" args="0 0 0 0 0 0 world odom 100"/> -->
+  <!-- 输入：初始化结算的距离，单位cm -->
+  <param name="init_distance" value="20" type="int" />
+  <!-- 输入：飞空自带磁罗盘的偏角值 -->
+  <param name="heading_topic" value="/mavros/global_position/compass_hdg" type="str"/>
+  <!-- 输入：gps话题 -->
+  <param name="gps_topic" value="/mavros/global_position/global" type="str"/>
+  <!-- 输入：里程计话题 -->
+  <param name="odom_topic" value="/Odometry" type="str"/>
+  <!-- 输出：gps转换到enu坐标下的坐标 -->
+  <param name="gps_init_pose_topic" value="/gps_init_pose" type="str"/>
+  <!-- 输出：gps转换到enu坐标下的路径 -->
+  <param name="gps_init_path_topic" value="/gps_init_path" type="str"/>
+  <!-- 输出：gps转换到map（odom）坐标下的路径 -->
+  <param name="path_transformed_topic" value="/path_transformed" type="str"/>
+  <!-- 输出：解算状态：0表示未接收到gps信号，1表示解算中，2表示解算完成 -->
+  <param name="gps_to_map_state_topic" value="/gps_to_map_state" type="str"/>
+  <!-- 输出：gps转换到map（odom）坐标下的坐标 -->
+  <param name="gps_transformed_pose_topic" value="/gps_transformed_pose" type="str"/>
+  <!-- 输出：odom路径 -->
+  <param name="odom_path_topic" value="/odom_path" type="str"/>
+  <!-- 父坐标名-->
+  <param name="source_frame" value="gps" type="str"/>
+  <!-- 子坐标名-->
+  <param name="target_frame" value="map" type="str"/>
+</launch>
+

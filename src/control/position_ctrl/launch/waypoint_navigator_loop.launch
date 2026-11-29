@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<launch>
+    <!-- position_ctrl -->
+    <node pkg="position_ctrl" type="waypoint_navigator_loop" name="waypoint_navigator_loop" output="screen">
+        <rosparam command="load" file="$(find position_ctrl)/config/config.yaml" />
+        <!-- Waypoint input mode: mixed | rviz_click | cli_pose | stream_path -->
+        <param name="waypoint_input_mode" value="mixed" />
+        <!-- Topics (can be remapped or changed here) -->
+        <param name="rviz_click_topic" value="/move_base_simple/goal" />
+        <param name="cli_waypoint_topic" value="/waypoint_cmd" />
+        <param name="waypoint_stream_topic" value="/waypoint_stream" />
+        <param name="land_cmd_topic" value="/waypoint_land" />
+
+        <!-- Example: remap the clicked_point topic if you use a different RViz plugin -->
+        <!-- <remap from="/move_base_simple/goal" to="/my_clicked_point"/> -->
+    </node>
+</launch>

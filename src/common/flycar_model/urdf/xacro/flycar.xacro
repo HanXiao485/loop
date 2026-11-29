@@ -1,0 +1,8 @@
+<!-- 组合车身和车轮 -->
+<robot name="my_car_camera" xmlns:xacro="http://wiki.ros.org/xacro">
+    <!-- <xacro:include filename="flycar_head.urdf.xacro" /> -->
+    <xacro:include filename="flycar_rotor.xacro" />
+    <!-- <xacro:include filename="flycar_rotor_plugin.urdf.xacro" /> -->
+    <xacro:include filename="flycar_track.xacro" />
+    <!-- <xacro:include filename="flycar_wheel.xacro" /> -->
+</robot>

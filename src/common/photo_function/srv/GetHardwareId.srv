@@ -1,0 +1,4 @@
+# 获取硬件ID
+---
+bool success
+string hardware_id

@@ -1,0 +1,30 @@
+<launch>
+  <arg name="serial_port" default="/dev/ttyUSB0" />
+  <arg name="baudrate" default="115200" />
+  <arg name="frame_id" default="siyi_gimbal" />
+  <arg name="use_stream" default="true" />
+  <arg name="attitude_stream_freq" default="10" />
+  <arg name="attitude_poll_rate" default="5.0" />
+  <arg name="status_poll_rate" default="1.0" />
+  <arg name="zoom_poll_rate" default="1.0" />
+  <arg name="request_timeout" default="0.7" />
+  <arg name="transport_timeout" default="0.05" />
+  <arg name="debug" default="false" />
+
+  <group ns="siyi_gimbal">
+    <node pkg="siyi_gimbal_ros" type="siyi_gimbal_node" name="driver" output="screen">
+      <param name="transport" value="serial" />
+      <param name="serial_port" value="$(arg serial_port)" />
+      <param name="baudrate" value="$(arg baudrate)" />
+      <param name="frame_id" value="$(arg frame_id)" />
+      <param name="use_stream" value="$(arg use_stream)" />
+      <param name="attitude_stream_freq" value="$(arg attitude_stream_freq)" />
+      <param name="attitude_poll_rate" value="$(arg attitude_poll_rate)" />
+      <param name="status_poll_rate" value="$(arg status_poll_rate)" />
+      <param name="zoom_poll_rate" value="$(arg zoom_poll_rate)" />
+      <param name="request_timeout" value="$(arg request_timeout)" />
+      <param name="transport_timeout" value="$(arg transport_timeout)" />
+      <param name="debug" value="$(arg debug)" />
+    </node>
+  </group>
+</launch>

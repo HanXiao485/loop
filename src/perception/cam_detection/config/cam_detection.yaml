@@ -1,0 +1,20 @@
+# Hikrobot MVS Python import path.
+sdk_python_path: "/opt/MVS/Samples/aarch64/Python/MvImport"
+
+# Camera IP address on GigE network.
+ip: "192.168.144.9"
+
+image_topic: "/cam_detection/image_raw"
+camera_info_topic: "/cam_detection/camera_info"
+frame_id: "camera_link"
+
+# Frame polling loop and timeout.
+loop_rate_hz: 30.0
+timeout_ms: 1000
+
+# Manual exposure time in microseconds; 0 keeps the camera's current setting.
+exposure_time_us: 10.0
+exposure_auto: false
+
+# Usually auto-read from camera. Keep 0 to auto.
+payload_size: 0

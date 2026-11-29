@@ -1,0 +1,13 @@
+<launch>
+    <!-- 调用 xacro 功能包的 xacro 程序直接解析 xacro 文件 -->
+    <param name="robot_description" command="$(find xacro)/xacro $(find flycar_model)/urdf/xacro/flycar.xacro" />
+    <!-- 运行rviz可视化界面 -->
+    <!-- <node pkg="rviz" type="rviz" name="rviz" args="-d $(find flycar_model)/config/flycar.rviz" /> -->
+    <!-- 运行joint_state_publisher节点，发布机器人的关节状态  -->  
+    <node pkg="joint_state_publisher" type="joint_state_publisher" name="joint_state_publisher" output="screen" />
+    <!-- 运行robot_state_publisher节点，发布tf -->
+    <node pkg="robot_state_publisher" type="robot_state_publisher" name="robot_state_publisher" output="screen" />
+    <!-- 运行关节控制gui -->
+    <!-- <node pkg="joint_state_publisher_gui" type="joint_state_publisher_gui" name="joint_state_publisher_gui" output="screen" /> -->
+
+</launch>

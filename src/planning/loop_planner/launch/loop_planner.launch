@@ -1,0 +1,10 @@
+<launch>
+  <arg name="planner_type" default="loop_planner" />
+  <arg name="planner_name" default="loop_planner" />
+  <node pkg="loop_planner"
+        type="$(arg planner_type)"
+        name="$(arg planner_name)"
+        output="screen">
+    <rosparam file="$(find loop_planner)/config/params.yaml" command="load" />
+  </node>
+</launch>

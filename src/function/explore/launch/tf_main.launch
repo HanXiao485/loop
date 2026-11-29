@@ -1,0 +1,9 @@
+
+<launch>
+	<node pkg="explore_lite" type="tf_main" name="tf_main" output="screen">
+    	<!-- main -->
+		<param name="rate" value="10"/>
+
+	</node>
+
+</launch>

@@ -1,0 +1,40 @@
+<launch>
+  <arg name="pixel_topic" default="/cam_detection/image_raw_mouse_left"/>
+  <arg name="image_topic" default="/cam_detection/image_raw"/>
+  <arg name="point_cloud_topic" default="/livox/lidar"/>
+  <arg name="output_topic" default="/image_point"/>
+  <arg name="projection_image_topic" default="/cam_detection/lidar_projection_image"/>
+  <!-- This must be the lidar frame in which extrinsic_file was calibrated. -->
+  <arg name="output_frame_id" default="livox_frame"/>
+  <arg name="intrinsic_file" default="/home/nv/ROS1/ifc_plus/data/parameters/intrinsic.txt"/>
+  <arg name="extrinsic_file" default="/home/nv/ROS1/ifc_plus/data/parameters/extrinsic.txt"/>
+  <arg name="projection_search_radius_px" default="50.0"/>
+  <arg name="calibration_image_width" default="2448"/>
+  <arg name="calibration_image_height" default="2048"/>
+  <arg name="sync_subscriber_queue_size" default="5"/>
+  <arg name="sync_queue_size" default="20"/>
+  <arg name="sync_slop_sec" default="0.05"/>
+  <arg name="visualization_min_depth" default="0.5"/>
+  <arg name="visualization_max_depth" default="30.0"/>
+  <arg name="visualization_point_radius" default="2"/>
+
+  <node pkg="cam_detection" type="pixel_to_lidar_point_node" name="pixel_to_lidar_point" output="screen">
+    <param name="pixel_topic" value="$(arg pixel_topic)"/>
+    <param name="image_topic" value="$(arg image_topic)"/>
+    <param name="point_cloud_topic" value="$(arg point_cloud_topic)"/>
+    <param name="output_topic" value="$(arg output_topic)"/>
+    <param name="projection_image_topic" value="$(arg projection_image_topic)"/>
+    <param name="output_frame_id" value="$(arg output_frame_id)"/>
+    <param name="intrinsic_file" value="$(arg intrinsic_file)"/>
+    <param name="extrinsic_file" value="$(arg extrinsic_file)"/>
+    <param name="projection_search_radius_px" value="$(arg projection_search_radius_px)"/>
+    <param name="calibration_image_width" value="$(arg calibration_image_width)"/>
+    <param name="calibration_image_height" value="$(arg calibration_image_height)"/>
+    <param name="sync_subscriber_queue_size" value="$(arg sync_subscriber_queue_size)"/>
+    <param name="sync_queue_size" value="$(arg sync_queue_size)"/>
+    <param name="sync_slop_sec" value="$(arg sync_slop_sec)"/>
+    <param name="visualization_min_depth" value="$(arg visualization_min_depth)"/>
+    <param name="visualization_max_depth" value="$(arg visualization_max_depth)"/>
+    <param name="visualization_point_radius" value="$(arg visualization_point_radius)"/>
+  </node>
+</launch>

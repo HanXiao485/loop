@@ -1,0 +1,32 @@
+input_topic: /cloud_registered_segmented  # 细长钢条提取节点的输入话题，默认接收上游分割后的点云。
+output_topic: /steel_bar_cloud  # 钢条候选点云输出话题，便于在 RViz 中单独观察。
+marker_topic: /steel_bar_markers  # 钢条候选的可视化标记话题，包含包围盒和文字说明。
+info_topic: /steel_bar_info  # 钢条候选的结构化信息话题，供外部程序进一步处理。
+queue_size: 1  # 订阅队列长度，实时场景下通常保持较小值。
+
+accumulation_frame_count: 40  # 累积参与聚类的帧数。值越大越能抑制单帧扫描误差，但会增加输出延迟。
+publish_before_buffer_full: true  # 缓冲未满时是否先输出结果。开启后启动阶段不会等待满帧。
+
+cluster_tolerance: 0.12  # 基础欧式聚类距离阈值；最终半径会结合当前帧点云稀疏程度自适应放大。
+enable_adaptive_clustering: true  # 是否启用自适应聚类。稀疏钢条场景建议开启。
+adaptive_cluster_tolerance_scale: 2.5  # 自适应放大系数：实际聚类半径 = 中位最近邻距离 * 该系数。
+adaptive_cluster_tolerance_max: 0.35  # 自适应聚类半径上限，防止把过远的不同钢条合并。
+min_cluster_size: 40  # 有效聚类所需的最小点数；稀疏钢条至少要保留两点以上才有线性判定意义。
+max_cluster_size: 1000  # 单个聚类允许的最大点数。
+
+min_length: 0.20  # 细长结构的最小主轴长度，单位米。稀疏目标下不宜过大，否则容易全被滤掉。
+max_cross_section_extent: 0.20  # 细长结构允许的最大横截面尺寸，单位米。
+min_elongation_ratio: 5.0  # 主轴长度与次轴长度的最小比值，越大越严格。
+box_padding: 0.05  # 包围盒外扩边距，避免框太贴近点云边界。
+
+track_association_distance: 0.50  # 当前检测与已有轨迹的最大关联距离，单位米。
+confirm_hits: 3  # 新轨迹正式输出前需要连续命中的次数。
+max_missed_frames: 20  # 轨迹允许连续丢失的最大帧数。
+static_velocity_threshold: 0.30  # 判定为静止的速度阈值，单位米/秒。
+moving_velocity_threshold: 0.50  # 判定为运动的速度阈值，单位米/秒。
+static_confirm_frames: 3  # 从运动切回静止前需要连续低速的帧数。
+motion_confirm_frames: 2  # 从静止切到运动前需要连续高速的帧数。
+process_noise: 0.2  # 卡尔曼滤波过程噪声，越大越允许位置快速变化。
+measurement_noise: 0.15  # 卡尔曼滤波测量噪声，越大越不信任单帧检测。
+size_smoothing_alpha: 0.20  # 尺寸平滑系数，越小尺寸变化越稳。
+min_box_size: 0.04  # 输出包围盒最小边长，防止静止锁定后塌缩。

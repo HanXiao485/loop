@@ -1,0 +1,17 @@
+input_cluster_topic: /cluster_boxes
+selected_id_topic: /selected_cluster_id
+
+# Base topic name for loop_planner paths. The node will subscribe to
+# /bspline_path_<id> after receiving /selected_cluster_id.
+path_topic: /loop_planner_path
+
+waypoint_topic: /waypointslist
+waypoint_viz_topic: /waypointslist_viz
+output_frame_id: ""
+publish_only_once_per_id: true
+
+# Number of resampled waypoints taken from the selected path.
+sample_count: 3
+
+# TF transform timeout (seconds).
+tf_timeout: 0.1

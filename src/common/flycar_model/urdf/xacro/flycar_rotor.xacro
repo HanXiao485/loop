@@ -1,0 +1,98 @@
+<!-- 根标签，必须声明 xmlns:xacro -->
+<robot name="my_base" xmlns:xacro="http://www.ros.org/wiki/xacro">
+    <!-- 封装变量、常量 -->
+    <!-- PI 值设置精度需要高一些，否则后续车轮翻转量计算时，可能会出现肉眼不能察觉的车轮倾斜，从而导致模型抖动 -->
+    <xacro:property name="PI" value="3.1415926"/>
+    <!-- 宏:黑色设置 -->
+    <material name="black">
+        <color rgba="0.0 0.0 0.0 1.0" />
+    </material>
+
+    <link name="base_link">
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+                <!-- <box size="0.547 0.574 0.05"/> -->
+                <mesh filename="package://flycar_model/meshes/flycar-body.dae"/>
+            </geometry>
+            <material name="yellow">
+                <color rgba="1 0.4 0 0.6"/>
+            </material>
+        </visual>
+        <inertial>
+            <mass value="2.437"/>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <inertia    ixx="0.081313" ixy="0.018706" ixz="-0.012411"
+                        iyy="0.121182" iyz="-0.011810" izz ="0.173347"/>
+        </inertial>
+        <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+				<!-- <mesh filename="package://flycar_model/meshes/flycar-body.dae"/> -->
+                <box size="0.547 0.574 0.05"/>
+            </geometry>
+        </collision>
+    </link>
+    <gazebo reference="base_link">
+        <material>Gazebo/Yellow</material>
+    </gazebo>
+
+	<xacro:macro name="rotor" params="name parent num">
+		<xacro:if value="${num == 1}">
+			<xacro:property name="bias_x" value="0.1365" />
+			<xacro:property name="bias_y" value="-0.150" />
+		</xacro:if>
+		<xacro:if value="${num == 2}">
+			<xacro:property name="bias_x" value="-0.1365" />
+			<xacro:property name="bias_y" value="0.150" />
+		</xacro:if>
+		<xacro:if value="${num == 3}">
+			<xacro:property name="bias_x" value="0.1365" />
+			<xacro:property name="bias_y" value="0.150" />
+		</xacro:if>
+		<xacro:if value="${num == 4}">
+			<xacro:property name="bias_x" value="-0.1365" />
+			<xacro:property name="bias_y" value="-0.150" />
+		</xacro:if>
+
+		<link name="${name}_rotor${num}">
+			<inertial>
+				<mass value="0.022"/>
+				<origin xyz="0 0 0" rpy="0 0 0" />
+				<inertia ixx="0.040234" ixy="0" ixz="0"
+						iyy="0.040273" iyz="0" izz ="0.079811"/>
+			</inertial>
+			<collision name="${name}_rotor${num}_collision">
+				<origin xyz="0 0 0" rpy="0 0 0" />
+				<geometry>
+					<cylinder length="0.03" radius="0.114"/>
+				</geometry>
+			</collision>
+			<visual name="${name}_rotor${num}_visual">
+				<origin xyz="0 0 0" rpy="0 0 0" />
+				<geometry>
+					<!--cylinder length="0.03" radius="0.114"/-->
+					<mesh filename="package://flycar_model/meshes/flycar-rotor.dae"/>
+				</geometry>
+				<material name="white">
+					<color rgba="1 1 1 0.9"/>
+				</material>
+			</visual>
+		</link>
+        <gazebo reference="${name}_rotor${num}">
+            <material>Gazebo/Red</material>
+        </gazebo>
+
+		<joint name="${parent}_${name}_rotor${num}_j" type="continuous">
+			<parent link="${parent}"/>
+			<child link="${name}_rotor${num}"/>
+			<origin rpy="0  0  0" xyz="${bias_x} ${bias_y} 0"/>
+			<axis xyz="0  0  1"/>
+		</joint>
+	</xacro:macro>
+
+    <xacro:rotor name="front_right" parent="base_link" num="1"/>
+    <xacro:rotor name="back_left"   parent="base_link" num="2"/>
+    <xacro:rotor name="front_left"  parent="base_link" num="3"/>
+    <xacro:rotor name="back_right"  parent="base_link" num="4"/>
+</robot>

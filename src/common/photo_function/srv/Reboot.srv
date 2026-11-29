@@ -1,0 +1,5 @@
+# 重启设备
+bool reboot_camera               # 是否重启相机
+bool reboot_gimbal               # 是否重启云台
+---
+bool success

@@ -1,0 +1,10 @@
+<launch>
+    <!-- 设置txt文件路径参数 -->
+    <arg name="txt_file_path" default="$(find waypoints_csv)/waypoints/1.txt" />
+    <!-- 启动节点 -->
+    <node pkg="waypoints_csv" type="trajectory_publisher" name="trajectory_publisher" output="screen">
+        <!-- 通过参数传递文件路径给节点 -->
+        <param name="trajectory_file" value="$(arg txt_file_path)" />
+        <!-- <remap from="/position_cmd" to="/waypointslist111" /> -->
+    </node>
+</launch>

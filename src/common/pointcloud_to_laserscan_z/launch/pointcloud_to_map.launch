@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+
+<launch>
+    <!-- run pointcloud_to_laserscan_z node -->
+    <node pkg="pointcloud_to_laserscan_z" type="pointcloud_to_map" name="pointcloud_to_map" output="screen">
+        <rosparam>
+                target_frame: body # base_link # body
+                transform_tolerance: 0.01
+                min_height: 0.1 # 保留z轴以下的点云范围
+                max_height: 0.1 # 保留z轴以上的点云范围
+                map_resolution: 0.1 # 地图分辨率，单位：实际宽度(米)/地图宽度
+                map_width: 80 # 地图宽度，单位：像素；实际宽度(米)/分辨率
+                map_height: 80 # 地图宽度，单位：像素；实际宽度(米)/分辨率
+                origin_x: -4.0 # 原点位置(米)
+                origin_y: -4.0 # 原点位置(米)
+
+                cloud_topic: "/cloud_registered_1"
+                odom_topic: "/Odometry_loc"
+                map_topic: "/map_obstacle"
+        </rosparam>
+    </node>
+</launch>

@@ -1,0 +1,23 @@
+<launch>
+  <arg name="config_file" default="$(find cam_detection)/config/yolo_onnx.yaml"/>
+  <arg name="image_topic" default=""/>
+  <arg name="model_path" default=""/>
+  <arg name="class_names_path" default=""/>
+  <arg name="output_format" default=""/>
+  <arg name="output_layout" default=""/>
+  <arg name="confidence_threshold" default=""/>
+  <arg name="nms_threshold" default=""/>
+  <arg name="use_cuda" default=""/>
+
+  <node pkg="cam_detection" type="yolo_onnx_node" name="yolo_onnx" output="screen">
+    <rosparam command="load" file="$(arg config_file)" subst_value="true"/>
+    <param if="$(eval arg('image_topic') != '')" name="image_topic" value="$(arg image_topic)"/>
+    <param if="$(eval arg('model_path') != '')" name="model_path" value="$(arg model_path)"/>
+    <param if="$(eval arg('class_names_path') != '')" name="class_names_path" value="$(arg class_names_path)"/>
+    <param if="$(eval arg('output_format') != '')" name="output_format" value="$(arg output_format)"/>
+    <param if="$(eval arg('output_layout') != '')" name="output_layout" value="$(arg output_layout)"/>
+    <param if="$(eval arg('confidence_threshold') != '')" name="confidence_threshold" value="$(arg confidence_threshold)" type="double"/>
+    <param if="$(eval arg('nms_threshold') != '')" name="nms_threshold" value="$(arg nms_threshold)" type="double"/>
+    <param if="$(eval arg('use_cuda') != '')" name="use_cuda" value="$(arg use_cuda)" type="bool"/>
+  </node>
+</launch>

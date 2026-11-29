@@ -1,0 +1,4 @@
+# 获取连接状态
+---
+bool success
+bool is_connected

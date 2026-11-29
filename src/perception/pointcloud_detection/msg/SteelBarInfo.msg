@@ -1,0 +1,10 @@
+std_msgs/Header header
+int32 id
+string state
+geometry_msgs/Point center
+geometry_msgs/Vector3 direction
+geometry_msgs/Point endpoint_lower
+geometry_msgs/Point endpoint_upper
+geometry_msgs/Vector3 velocity
+float64 length
+int32 count

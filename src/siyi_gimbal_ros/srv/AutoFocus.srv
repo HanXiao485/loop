@@ -1,0 +1,6 @@
+# Set x/y negative to send the short 1-byte autofocus command used by SIYI examples.
+int32 x
+int32 y
+---
+bool success
+string message

@@ -1,0 +1,14 @@
+<launch>
+    <!-- 设置YAML文件路径参数 -->
+    <arg name="yaml_file_path" default="$(find waypoints_csv)/waypoints/waypoints.yaml" />
+    <!-- 设置参数命名空间参数 -->
+    <arg name="namespace" default="waypoints_csv" />
+    <!-- 加载YAML参数文件，使用上面设置的参数 -->
+    <rosparam file="$(arg yaml_file_path)" command="load" ns="$(arg namespace)" />
+    <!-- 加载YAML参数文件 -->
+    <node pkg="waypoints_csv" type="waypoints_yaml" name="waypoints_yaml" output="screen">
+        <!-- 通过参数传递命名空间给节点 -->
+        <param name="param_namespace" value="$(arg namespace)" />
+        <remap from="/pub_waypoints" to="/waypointslist" />
+    </node>
+</launch>

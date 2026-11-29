@@ -1,0 +1,48 @@
+input_topic: /cloud_registered  # 原始输入点云话题，节点从这里读取尚未分割的激光雷达数据。
+output_topic: /cloud_registered_segmented  # 分割后的输出点云话题，下游聚类框节点会订阅这个话题。
+queue_size: 1  # 订阅队列长度，值越小延迟越低但更容易丢帧，实时场景通常保持 1。
+
+max_range: 100.0  # 圆柱网格保留的最大量程，用于剔除远距离无效点，单位米。
+min_range: 0.1  # 圆柱网格保留的最小量程，用于剔除雷达近场噪声和自车结构回波，单位米。
+range_resolution: 0.5  # 径向分辨率，决定距离维度上网格切分的精细程度，越小越细但计算越重。
+azimuth_resolution_deg: 1.0  # 方位角分辨率，单位度，决定水平角方向上的网格粒度。
+search_ksize: 1  # 邻域搜索窗口大小，越大越平滑但越容易把相邻目标混在一起。
+
+quantity_threshold: 2  # 单个网格单元内的点数阈值，低于该值的网格会被视为不可靠结果。
+elevation_diff_threshold: 0.25  # 相邻点或网格的高程差阈值，单位米，用于区分地面和障碍物。
+angle_threshold_deg: 10.0  # 角度阈值，单位度，用于约束坡度/法向变化，防止地面误分割为障碍物。
+lidar_height: 1.8  # 雷达安装高度，单位米，用于把局部坐标与地面判定逻辑对齐。
+
+publish_ground_cloud: false  # 是否发布地面点云，便于调试地面分割，但会增加话题带宽。
+publish_noise_cloud: false  # 是否发布噪声点云，打开后可观察被系统剔除的离散异常点。
+include_ground_in_output: false  # 输出分割结果时是否包含地面类别，通常关闭以减少后处理干扰。
+
+publish_labels: [unknown_obstacle, obstacle]  # 允许进入输出点云的标签列表，建议只保留真正需要做检测的类别。
+
+height_min: -2.0  # 聚类前的高度下限，单位米，用于把明显不可能是目标的低位点去掉。
+height_max: 3.0  # 聚类前的高度上限，单位米，用于限制目标只在合理高度带内被检测。
+cluster_tolerance: 0.5  # 欧式聚类距离阈值，越小越严格，越大越容易把多个目标合并。
+min_cluster_size: 50  # 形成有效聚类所需的最小点数，防止少量噪声点生成虚假框。
+max_cluster_size: 500000  # 单个聚类允许的最大点数，过大的聚类一般意味着多个目标粘连。
+box_padding: 0.2  # 包围盒外扩边距，单位米，给目标留出一定余量避免框太紧。
+ground_color_r: 0  # 需要忽略的地面颜色红色分量，适用于上游分割用颜色编码地面的场景。
+ground_color_g: 255  # 需要忽略的地面颜色绿色分量。
+ground_color_b: 0  # 需要忽略的地面颜色蓝色分量。
+ground_color_tol: 10  # 地面颜色匹配容差，越大越容易误删相近颜色，越小越容易漏删。
+
+track_association_distance: 1.0  # 轨迹与检测框做关联时允许的最大中心距离，单位米。
+confirm_hits: 10  # 新目标被正式确认前需要连续命中的次数，用于抑制低频误检。
+max_missed_frames: 2  # 轨迹允许连续丢失的帧数，超过后认为该目标已经离开或失效。
+static_velocity_threshold: 0.30  # 判定为静止的速度阈值，低于该值时更倾向于锁定框位置。
+moving_velocity_threshold: 0.50  # 判定为运动的速度阈值，高于该值时进入持续更新模式。
+static_confirm_frames: 3  # 运动目标回落为静止锁定前，需要连续低速的帧数。
+motion_confirm_frames: 2  # 静止目标转为运动跟踪前，需要连续高速的帧数。
+process_noise: 0.8  # 卡尔曼滤波过程噪声，越大越相信目标可能突然变化，轨迹会更灵活。
+measurement_noise: 0.08  # 卡尔曼滤波测量噪声，越大越不信任单帧检测结果，轨迹更平滑。
+size_smoothing_alpha: 0.25  # 目标尺寸平滑系数，越小尺寸变化越慢，越大越跟随当前检测。
+min_box_size: 0.05  # 检测框最小边长，防止静止锁定或尺寸估计退化成接近零的异常框。
+reid_match_distance: 5.0  # 重新识别时允许与历史离线目标匹配的最大中心距离，单位米。
+reid_max_age_sec: 30.0  # 离线目标缓存的最长保留时间，超过后删除，防止历史 id 无限累积。
+tracking_frame: camera_init  # 轨迹统一使用的固定坐标系。当前默认与 FAST_LIO / vision_to_mavros 的世界参考帧一致；如改用 odom 或 map，请保证 TF 链连通并同步修改下游规划配置。
+min_box_extent: 0.10  # 聚类后包围盒单个轴允许的最小尺寸，单位米，用于滤除过小的噪声聚类。
+max_box_extent: 2.00  # 聚类后包围盒单个轴允许的最大尺寸，单位米，用于滤除过大的粘连聚类。

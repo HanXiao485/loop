@@ -1,0 +1,23 @@
+
+<launch>
+	<node pkg="explore_lite" type="explore" respawn="false" name="explore" output="screen">
+		<!-- explore -->
+		<param name="robot_base_frame" value="base_link_gmapping"/>
+		<!-- <param name="robot_base_frame" value="base_link"/> -->
+		<!-- <param name="costmap_topic" value="map"/> -->
+		<param name="costmap_topic" value="map_gmapping"/>
+		<param name="costmap_updates_topic" value="map_updates"/>
+		<param name="visualize" value="true"/>
+		<param name="planner_frequency" value="0.33"/>
+		<param name="progress_timeout" value="30.0"/>
+		<!-- 探索超时时间，超过当前时间阈值，可能是陷入局部最优，便直接结束探索，单位秒，当前默认只探索60秒 -->
+		<param name="explore_timeout" value="60.0"/>
+		<param name="potential_scale" value="3.0"/>
+		<param name="orientation_scale" value="0.0"/>
+		<param name="gain_scale" value="1.0"/>
+		<param name="transform_tolerance" value="0.3"/>
+		<param name="min_frontier_size" value="0.75"/>
+        <remap from="/explore_stop_car" to="/explore_stop"/>
+	</node>
+
+</launch>

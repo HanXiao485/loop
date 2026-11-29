@@ -1,0 +1,21 @@
+# 位置信息
+position_x: 0.5
+position_y: 0.0
+position_z: 1.0
+
+# 速度信息
+velocity_x: 0.0
+velocity_y: 0.0
+velocity_z: 0.0
+
+# 加速度信息
+acceleration_x: 0.0
+acceleration_y: 0.0
+acceleration_z: 0.0
+
+# 偏航角和偏航角速度
+yaw: 0.0
+yaw_dot: 0.0
+
+# 发布持续时间
+publishing_duration: 5.0

@@ -1,0 +1,16 @@
+<launch>
+
+	<node pkg="px4ctrl" type="px4ctrl_node" name="px4ctrl" output="screen">
+        	<!-- <remap from="~odom" to="/vicon_imu_ekf_odom" /> -->
+			
+			<!-- <remap from="~odom" to="/vins_fusion/imu_propagate" /> -->
+			<!-- <remap from="~odom" to="/gazebo_odom" /> -->
+			<remap from="~odom" to="/odometry/imu" />
+		<remap from="/goal_sub" to="/move_base_simple/goal" />
+		<remap from="/mavros/rc/in" to="/fly_rc_in" />
+		<remap from="~cmd" to="/position_cmd" />
+
+        <rosparam command="load" file="$(find px4ctrl)/config/ctrl_param_fpv_flycar.yaml" />
+	</node>
+ 
+</launch>

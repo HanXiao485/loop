@@ -1,0 +1,4 @@
+<launch>
+  <node pkg="explore_lite" type="kill_node.py" respawn="false" name="kill_node" output="screen">
+  </node>
+</launch>

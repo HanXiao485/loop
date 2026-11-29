@@ -1,0 +1,5 @@
+# 云台旋转控制
+int8 yaw_speed                   # 偏航速度
+int8 pitch_speed                 # 俯仰速度
+---
+bool success

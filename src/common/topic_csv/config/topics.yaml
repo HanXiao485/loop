@@ -1,0 +1,21 @@
+# 话题录制配置文件
+# 格式: topic_name: message_type
+# 配置用于测试 topic_csv_test 发布的自定义消息
+
+topics:
+  # 测试话题1: 机器人状态（自定义消息类型）
+  - name: "/test/robot_status"
+    type: "topic_csv_test/RobotStatus"
+  
+  # 测试话题2: 传感器数据（自定义消息类型）
+  - name: "/test/sensor_data"
+    type: "topic_csv_test/SensorData"
+  
+  # 其他话题示例（已注释）
+  # - name: "/mavros/setpoint_position/local"
+  #   type: "geometry_msgs/PoseStamped"
+  # - name: "/odom"
+  #   type: "nav_msgs/Odometry"
+  # - name: "/imu/data"
+  #   type: "sensor_msgs/Imu"
+

@@ -1,0 +1,35 @@
+Average error: 
+The error of picture 1 is 0.0251788 pixel
+The error of picture 2 is 0.0262072 pixel
+The error of picture 3 is 0.0316975 pixel
+The error of picture 4 is 0.0278169 pixel
+The error of picture 5 is 0.0305691 pixel
+The error of picture 6 is 0.0299919 pixel
+The error of picture 7 is 0.0245514 pixel
+The error of picture 8 is 0.021073 pixel
+The error of picture 9 is 0.0249136 pixel
+The error of picture 10 is 0.026644 pixel
+The error of picture 11 is 0.0245359 pixel
+The error of picture 12 is 0.0235722 pixel
+The error of picture 13 is 0.0237605 pixel
+The error of picture 14 is 0.0267458 pixel
+The error of picture 15 is 0.0267218 pixel
+The error of picture 16 is 0.0229154 pixel
+The error of picture 17 is 0.0224887 pixel
+The error of picture 18 is 0.0225421 pixel
+The error of picture 19 is 0.0258644 pixel
+The error of picture 20 is 0.0248626 pixel
+The error of picture 21 is 0.0229932 pixel
+The error of picture 22 is 0.0188618 pixel
+The error of picture 23 is 0.0213673 pixel
+Overall average error is: 0.025038 pixel
+
+Intrinsic: 
+[3390.119655541879, 0, 1186.654594215303;
+ 0, 3396.767056072178, 983.0082136636864;
+ 0, 0, 1]
+
+Distortion parameters: 
+[-0.3220350571713211, 0.6583700756078423, 0.004154610176112935, -0.002070034255432028, -2.271977591948624]
+
+

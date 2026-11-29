@@ -1,0 +1,4 @@
+# 获取最大变焦倍数
+---
+bool success
+float32 max_zoom

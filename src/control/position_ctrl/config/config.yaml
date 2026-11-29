@@ -1,0 +1,25 @@
+acceptance_radius: 0.15 # 目标点到达水平阈值
+altitude_acceptance_radius: 0.1 # 目标点到高度阈值
+yaw_tolerance: 0.16 # 目标点到达yaw阈值
+yaw_setp: 0.1 # yaw偏航旋转加速度
+rc_channel_threshold: 1700 # 遥控器切换阈值
+is_land: 0 # 是否降落标志位
+control_mode: 1 # 控制模式 0只有位置话题 1位置速度加速度话题
+sim_auto_offboard: true # 仿真启动后自动切换到OFFBOARD
+check_width: 0.4 # 障碍物检测宽度
+check_length: 1.0 # 障碍物检测长度
+check_safety_margin: 0.0 # 障碍物检测安全距离
+check_distance_margin: 0.5 # 障碍物检测刹停安全边界
+rotate_angle_threshold: 0.1 # 旋转角度阈值
+emergency_stop_switch: true # 防撞急停开关
+distance_to_target_threshold: 0.1 # 目标点到达刹车阈值
+waypoint_tracking_mode: "positon_planner" # Options: "pure_pursuit"：纯跟踪模式，"mission_planner"：px4航线模式 "positon_planner":位置控制模式
+
+position_ctrl:
+  max_velocity: 0.5 # 暂未使用
+  max_acceleration: 1.0 # mission_planner
+  max_deceleration: 0.1 # mission_planner
+  default_velocity: 0.5 # mission_planner && position_planner
+  px4_kp: 1.0 #暂未使用
+  control_rate: 50 # 控制频率
+  pure_pursuit_max_acceleration: 20.0 # pure_pursuit

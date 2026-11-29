@@ -1,0 +1,14 @@
+
+<launch>
+
+    <include file="$(find explore_lite)/launch/tf_main.launch"/>
+
+    <include file="$(find explore_lite)/launch/gmapping_main.launch"/>
+
+    <include file="$(find explore_lite)/launch/explore_main.launch"/>
+
+    <node pkg="rviz" type="rviz" name="rviz1" args="-d $(find explore_lite)/launch/nav.rviz"/>
+
+    <node pkg="tf" type="static_transform_publisher" name="base_to_laser" args="0 0 0 0 0 0 /base_link /laser 30" />
+
+</launch>

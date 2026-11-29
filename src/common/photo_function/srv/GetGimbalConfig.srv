@@ -1,0 +1,7 @@
+# 获取云台配置信息
+---
+bool success
+uint8 hdr_sta                    # HDR状态 (0=关闭, 1=开启)
+uint8 record_sta                 # 录像状态 (0=未开启, 1=已开启, 2=未插入TF卡, 3=TF卡数据丢失)
+uint8 gimbal_motion_mode         # 云台运动模式 (0=锁定, 1=跟随, 2=FPV)
+uint8 gimbal_mounting_dir        # 云台安装方向 (0=reserved, 1=正常)

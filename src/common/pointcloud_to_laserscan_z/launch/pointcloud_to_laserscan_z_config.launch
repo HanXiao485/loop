@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+
+<launch>
+
+    <!-- run pointcloud_to_laserscan_z node -->
+    <node pkg="pointcloud_to_laserscan_z" type="pointcloud_to_laserscan_z" name="pointcloud_to_laserscan_z" output="screen">
+        <rosparam command="load" file="$(find pointcloud_to_laserscan_z)/config/config.yaml" />
+    </node>
+
+</launch>

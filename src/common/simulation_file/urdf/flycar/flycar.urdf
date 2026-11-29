@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<robot name="flycar">
+  <link name="base_link">
+    <visual name="base_visual">
+      <!-- <origin xyz="0.4 0 0" rpy="0 0 0" /> -->
+      <geometry>
+        <mesh filename="package://simulation_file/urdf/flycar/flycar-body.dae" scale="1 1 1"/>
+        <box size="0.547 0.547 0.05" />
+      </geometry>
+        <material name="black">
+          <color rgba="0.0 0.0 0.0 1.0" />
+        </material>
+    </visual>
+  </link>
+  <!-- <joint name="rotor_1_joint" type="continuous">
+    <axis xyz="0 0 1" />
+    <parent link="ground_link" />
+    <child link="rotor_1" />
+    <origin xyz="0.1365 0.150 0" rpy="0 0 0" />
+  </joint>
+  <link name="rotor_1">
+    <visual name="rotor_1">
+      <geometry>
+        <mesh filename="package://hybrid_a_star/urdf/flycar/flycar-rotor.dae" scale="3 3 3"/>
+      </geometry>
+        <material name="red">
+          <color rgba="1 0 0 0.5" />
+        </material>
+    </visual>
+  </link> -->
+</robot>

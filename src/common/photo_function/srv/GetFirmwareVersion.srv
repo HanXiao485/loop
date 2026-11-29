@@ -1,0 +1,5 @@
+# 获取A8 mini固件版本
+---
+bool success
+string camera_version
+string gimbal_version

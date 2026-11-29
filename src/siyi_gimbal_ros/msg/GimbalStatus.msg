@@ -1,0 +1,10 @@
+std_msgs/Header header
+bool hdr_enabled
+uint8 record_status
+string record_status_text
+uint8 motion_mode
+string motion_mode_text
+uint8 mounting_dir
+string mounting_dir_text
+uint8 video_output
+string video_output_text

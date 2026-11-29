@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- 话题录制到CSV文件 -->
+  
+  <!-- 配置文件路径 -->
+  <arg name="config_file" default="$(find topic_csv)/config/topics.yaml" />
+  
+  <!-- 启动话题录制节点 -->
+  <node name="topic_csv_recorder" pkg="topic_csv" type="topic_recorder.py" output="screen">
+    <rosparam command="load" file="$(arg config_file)" />
+  </node>
+  
+</launch>
+

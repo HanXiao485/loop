@@ -1,0 +1,60 @@
+<!-- 根标签，必须声明 xmlns:xacro -->
+<robot name="track" xmlns:xacro="http://ros.org/wiki/xacro" >
+
+	<xacro:property name="track_m" value="0.011" />
+	<xacro:property name="track_x" value="0.534" />
+	<xacro:property name="track_y" value="0.015" />
+	<xacro:property name="track_z" value="0.056" />
+
+	<xacro:macro name="track" params="type parent">
+		<xacro:if value="${type == 'left'}">
+			<xacro:property name="flag" value="1" />
+		</xacro:if>
+		<xacro:if value="${type == 'right'}">
+			<xacro:property name="flag" value="-1" />
+		</xacro:if>
+
+		<link name="${type}_track">
+			<visual>
+				<origin xyz="0 0 0" rpy="0 0 0" />
+				<geometry>
+					<mesh filename="package://flycar_model/meshes/flycar-${type}_track.dae"/>
+					<!-- <mesh filename="package://flycar_model/meshes/flycar-right_track.dae"/> -->
+				</geometry>
+				<material name="gray">
+					<color rgba="0.75 0.75 0.75 1"/>
+				</material>
+			</visual>
+			<inertial>
+				<mass value="0.011"/>
+				<origin xyz="0 0 0" rpy="0 0 0" />
+				<inertia ixx="0.004489" ixy="0" ixz="0"
+						iyy="0.002594" iyz="0" izz ="0.002594"/>
+			</inertial>
+			<collision name="${type}_track_collision">
+				<origin rpy="0 0 0" xyz="0 0 0"/>
+				<geometry>
+					<!-- <mesh filename="package://flycar_model/meshes/flycar-right_track.dae"/> -->
+					<mesh filename="package://flycar_model/meshes/flycar-${type}_track.dae"/>
+					<!-- <box size="${track_x} ${track_y} ${track_z}"/> -->
+				</geometry>
+			</collision>
+			<!-- <xacro:Box_inertial_matrix m="${track_m}" l="${track_x}" w="${track_y}" h="${track_z}" /> -->
+		</link>
+        <gazebo reference="${type}_track">
+            <material>Gazebo/Green</material>
+        </gazebo>
+		
+		<joint name="${parent}_${type}_track_j" type="fixed">
+			<parent link="${parent}"/>
+			<child link="${type}_track"/>
+			<!-- <origin rpy="0 0 0" xyz="0 ${flag * 0.3}  0"/> -->
+			<origin rpy="0 0 0" xyz="0 ${flag * 0.295}  0"/>
+			<axis xyz="0 1 0"/>
+		</joint>
+	</xacro:macro>
+
+	<xacro:track type="left" parent="base_link"/>
+	<xacro:track type="right" parent="base_link"/>
+
+</robot>

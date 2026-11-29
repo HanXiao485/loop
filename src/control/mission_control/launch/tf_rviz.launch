@@ -1,0 +1,8 @@
+
+<launch>
+
+    <node pkg="tf" type="static_transform_publisher" name="map_to_gps" args="0 0 0 0 0 0 /map /gps 10" />
+    <!-- <node pkg="tf" type="static_transform_publisher" name="map_to_gps" args="2 2 0 0 0 0 /map /gps 100" /> -->
+    <node pkg="rviz" type="rviz" name="rviz" args="-d $(find mission_control)/launch/test.rviz" />
+
+</launch>

@@ -1,0 +1,30 @@
+<launch>
+  <arg name="udp_ip" default="192.168.144.25" />
+  <arg name="udp_port" default="37260" />
+  <arg name="frame_id" default="siyi_gimbal" />
+  <arg name="use_stream" default="true" />
+  <arg name="attitude_stream_freq" default="10" />
+  <arg name="attitude_poll_rate" default="5.0" />
+  <arg name="status_poll_rate" default="1.0" />
+  <arg name="zoom_poll_rate" default="1.0" />
+  <arg name="request_timeout" default="0.7" />
+  <arg name="transport_timeout" default="0.05" />
+  <arg name="debug" default="false" />
+
+  <group ns="siyi_gimbal">
+    <node pkg="siyi_gimbal_ros" type="siyi_gimbal_node" name="driver" output="screen">
+      <param name="transport" value="udp" />
+      <param name="udp_ip" value="$(arg udp_ip)" />
+      <param name="udp_port" value="$(arg udp_port)" />
+      <param name="frame_id" value="$(arg frame_id)" />
+      <param name="use_stream" value="$(arg use_stream)" />
+      <param name="attitude_stream_freq" value="$(arg attitude_stream_freq)" />
+      <param name="attitude_poll_rate" value="$(arg attitude_poll_rate)" />
+      <param name="status_poll_rate" value="$(arg status_poll_rate)" />
+      <param name="zoom_poll_rate" value="$(arg zoom_poll_rate)" />
+      <param name="request_timeout" value="$(arg request_timeout)" />
+      <param name="transport_timeout" value="$(arg transport_timeout)" />
+      <param name="debug" value="$(arg debug)" />
+    </node>
+  </group>
+</launch>

@@ -1,0 +1,6 @@
+<launch>
+
+    <!-- Launch node -->
+    <node name="rviz" pkg="rviz" type="rviz" output="screen" args="-d $(find rviz_waypoints_plugin)/launch/waypoints.rviz"/>
+
+</launch>

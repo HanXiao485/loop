@@ -1,0 +1,11 @@
+image_topic: "/cam_detection/image_raw"
+depth_topic: "/cam_depth/depth"
+depth_visualization_topic: "/cam_depth/depth_visualization"
+
+model_path: "$(find cam_depth)/model/depth_anything_v2_metric_vkitti_vits.onnx"
+input_width: 518
+input_height: 518
+inference_threads: 1
+
+# Metric depth range of the VKITTI model, in meters, used for mono8 visualization.
+max_depth_m: 80.0

@@ -1,0 +1,92 @@
+# ------------------------------
+# 输入与输出
+# ------------------------------
+# 静态地图输入文件（绝对路径）。
+# 节点启动后只处理一次该 PCD，然后发布锁存结果，不做实时订阅。
+# 若切换地图，请优先保证坐标系含义与 frame_id 一致（例如都在 map 系）。
+pcd_path: /home/nv/ROS1/ifc_plus/src/localization/FAST_LIO/PCD/scans0.pcd
+
+# 输出话题。
+# marker_topic: RViz 可视化（中心线、端点球、文字等）。
+# info_topic: 结构化结果（SteelBarInfoArray），建议下游程序订阅此话题。
+# debug_cloud_topic: 调试点云，仅包含被算法保留的候选点。
+# 注意：这些话题为锁存发布，新订阅者也能拿到最近一次结果。
+marker_topic: /steel_bar_markers
+info_topic: /steel_bar_info
+debug_cloud_topic: /steel_bar_cloud
+
+# 所有发布结果使用的坐标系。
+# 建议与 RViz Fixed Frame 保持一致，否则会出现“有数据但看不到”的错觉。
+frame_id: map
+
+# ------------------------------
+# steel.py 预处理参数
+# 对应 steel.py -> load_and_preprocess()
+# ------------------------------
+# voxel_size: 体素下采样分辨率（米）。
+# - 调大：速度更快、细节更少，近距离细杆可能被“抹粗/抹掉”。
+# - 调小：保留细节，但计算更慢，噪声更容易进入后续步骤。
+# nb_neighbors: 统计滤波邻域点数。
+# - 调大：更稳定但更慢，可能过度平滑边缘。
+# std_ratio: 统计滤波离群阈值。
+# - 调小：去噪更激进（误删风险高）。
+# - 调大：保留更多点（误检风险高）。
+voxel_size: 0.02
+nb_neighbors: 20
+std_ratio: 2.0
+
+# ------------------------------
+# steel.py 去地面参数
+# 对应 steel.py -> remove_ground()
+# ------------------------------
+# distance_threshold: 地面平面内点判定阈值（米）。
+# - 调大：更容易把非地面也当作地面删除。
+# - 调小：地面残留更多，后续聚类负担增加。
+# ransac_n: 单次平面模型拟合采样点数。
+# num_iterations: RANSAC 迭代次数，调大可提升稳定性但耗时增加。
+distance_threshold: 0.10
+ransac_n: 3
+num_iterations: 1000
+
+# ------------------------------
+# steel.py 聚类参数
+# 对应 steel.py -> cluster_objects()
+# ------------------------------
+# eps: DBSCAN 邻域半径（米）。
+# - 过小：同一钢条可能被切碎，出现“漏检”。
+# - 过大：相邻结构会粘连，出现“并团误检”。
+# min_points: 聚类最小点数。
+# - 过大：远处稀疏目标容易被过滤（典型“远处漏检”）。
+# - 过小：噪声小团会增加（典型“近处误检增多”）。
+eps: 0.07
+min_points: 150
+
+# ------------------------------
+# steel.py 直线拟合与几何筛选参数
+# 对应 steel.py -> fit_line_custom_ransac() + 方向/长度过滤
+# ------------------------------
+# line_distance_threshold: 点到候选直线的内点距离阈值（米）。
+# - 过小：拟合容易失败（漏检）。
+# - 过大：粗结构也可能通过（误检）。
+# line_ransac_n: 单次直线模型采样点数，通常保持 2。
+# line_num_iterations: 直线 RANSAC 迭代次数，调大可提高鲁棒性但更耗时。
+# max_angle_deg: 与 Z 轴最大夹角（度）。
+# - 若只关心竖直钢条，建议 45~65。
+# - 若环境姿态不稳定或存在倾斜杆件，可适当放宽。
+# min_length: 最小长度阈值（米），用于过滤短碎片误检。
+line_distance_threshold: 0.03
+line_ransac_n: 2
+line_num_iterations: 500
+max_angle_deg: 60.0
+min_length: 0.30
+
+# ------------------------------
+# 可视化参数
+# ------------------------------
+# marker_line_width: 中心线宽度（米）。
+# marker_endpoint_radius: 端点球直径（米）。
+# publish_debug_cloud: 是否发布调试点云。
+# 建议调参阶段保持 true；上线后若带宽敏感可改为 false。
+marker_line_width: 0.05
+marker_endpoint_radius: 0.10
+publish_debug_cloud: true

@@ -1,0 +1,4 @@
+# 获取当前变焦倍数
+---
+bool success
+float32 current_zoom

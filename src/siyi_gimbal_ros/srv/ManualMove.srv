@@ -1,0 +1,6 @@
+# Velocity-style gimbal steering. Range: -100..100 for each axis.
+int8 yaw_speed
+int8 pitch_speed
+---
+bool success
+string message

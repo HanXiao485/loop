@@ -1,0 +1,22 @@
+# Input image published by the camera node.
+image_topic: "/cam_detection/image_raw"
+
+# Detection JSON and visualization image outputs.
+detection_topic: "/cam_detection/detections"
+annotated_image_topic: "/cam_detection/detection_image"
+
+# Package path substitutions are expanded by yolo_onnx.launch.
+model_path: "$(find cam_detection)/model/best.onnx"
+engine_path: "$(find cam_detection)/model/best.engine"
+class_names_path: ""
+output_format: "yolov8"
+output_layout: "bcn"
+
+input_width: 1024
+input_height: 1024
+
+inference_threads: 1
+confidence_threshold: 0.25
+nms_threshold: 0.45
+# CUDA inference uses TensorRT; false explicitly selects OpenCV CPU.
+use_cuda: true

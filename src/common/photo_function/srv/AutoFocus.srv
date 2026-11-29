@@ -1,0 +1,5 @@
+# 自动对焦
+uint16 x                         # 对焦点x坐标
+uint16 y                         # 对焦点y坐标
+---
+bool success

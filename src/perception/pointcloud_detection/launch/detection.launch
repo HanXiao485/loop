@@ -1,0 +1,25 @@
+<launch>
+  <arg name="config" default="$(find pointcloud_detection)/config/params.yaml" />
+  <arg name="steel_bar_config" default="$(find pointcloud_detection)/config/steel_bar_params.yaml" />
+
+  <node pkg="pointcloud_detection"
+        type="pointcloud_segmentation"
+        name="pointcloud_segmentation"
+        output="screen">
+    <rosparam command="load" file="$(arg config)"/>
+  </node>
+  
+  <node pkg="pointcloud_detection"
+        type="pointcloud_detection"
+        name="pointcloud_detection"
+        output="screen">
+    <rosparam command="load" file="$(arg config)"/>
+  </node>
+
+  <node pkg="pointcloud_detection"
+        type="pointcloud_steel_bar"
+        name="pointcloud_steel_bar"
+        output="screen">
+    <rosparam command="load" file="$(arg steel_bar_config)"/>
+  </node>
+</launch>

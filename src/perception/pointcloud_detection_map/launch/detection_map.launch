@@ -1,0 +1,10 @@
+<launch>
+  <arg name="config" default="$(find pointcloud_detection_map)/config/params.yaml" />
+
+  <node pkg="pointcloud_detection_map"
+        type="pointcloud_detection_map_node.py"
+        name="pointcloud_detection_map"
+        output="screen">
+    <rosparam command="load" file="$(arg config)"/>
+  </node>
+</launch>

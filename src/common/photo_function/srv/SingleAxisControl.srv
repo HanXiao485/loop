@@ -1,0 +1,5 @@
+# 单轴控制
+float32 angle                    # 角度(度)
+uint8 axis                       # 轴 (0=偏航, 1=俯仰)
+---
+bool success

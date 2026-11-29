@@ -1,0 +1,10 @@
+<launch>
+  <arg name="config" default="$(find loop_planner_map)/config/params.yaml" />
+
+  <node pkg="loop_planner_map"
+        type="loop_planner_map_node"
+        name="loop_planner_map"
+        output="screen">
+    <rosparam command="load" file="$(arg config)"/>
+  </node>
+</launch>

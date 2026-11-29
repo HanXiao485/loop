@@ -1,0 +1,10 @@
+<launch>
+  <arg name="config" default="$(find pointcloud2_downsampling)/config/params.yaml" />
+
+  <node pkg="pointcloud2_downsampling"
+        type="downsampling_node"
+        name="pointcloud2_downsampling"
+        output="screen">
+    <rosparam command="load" file="$(arg config)"/>
+  </node>
+</launch>

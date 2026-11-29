@@ -1,0 +1,10 @@
+# 根据实际情况修改话题名称
+input_topic: /cloud_registered
+output_topic: /pointcloud2_downsampling
+
+# 滤波等级表：1、2、3、4、5，数字越大滤波越强，0表示无滤波
+leaf_level: 5
+
+# 输出频率（Hz）：<=0 表示不限制频率，随输入频率发布
+output_rate_hz: 10.0
+
