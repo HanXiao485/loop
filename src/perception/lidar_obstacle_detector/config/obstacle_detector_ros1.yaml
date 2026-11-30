@@ -1,0 +1,40 @@
+# ROS 1 tuning for stable clustering boxes. Parameters are loaded into the
+# lidar_obstacle_detector node's private namespace and remain adjustable with
+# rqt_reconfigure at runtime.
+
+# Planning endpoint search: add these values to each detected box's full X/Y
+# side length, then select the maximum-Z point from the entire input cloud in
+# that yaw-aligned, vertically unbounded column. Units: metres.
+planning_search_expand_x: 1.0
+planning_search_expand_y: 1.0
+
+# Number of motion-compensated input frames combined for planning endpoint
+# selection. Higher values improve point persistence but retain stale returns longer.
+planning_accumulation_frames: 5
+
+# Keep nearby returns connected so one object is less likely to split between frames.
+cluster_method: bev_grid
+cluster_threshold: 0.7
+cluster_range_gain: 0.02
+cluster_cell_size: 0.25
+cluster_z_gap: 0.8
+cluster_min_size: 15
+cluster_track_guided: true
+cluster_track_guided_margin: 0.15
+
+# Prefer stable centre association over overlap of a fluctuating fitted box.
+use_tracking: true
+track_cost: center
+track_max_distance: 2.5
+track_min_hits: 3
+track_max_age: 1.0
+
+# Lower process noise and higher measurement noise reduce frame-to-frame centre jitter.
+track_accel_noise: 1.5
+track_meas_noise: 0.5
+
+# This is the EMA weight of the newest size/yaw measurement; lower is smoother.
+track_size_smoothing: 0.15
+track_heading_from_motion: true
+track_heading_min_speed: 2.0
+track_shape_completion: true

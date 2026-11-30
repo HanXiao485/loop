@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<launch>
+  <arg name="config" default="$(find lidar_obstacle_detector)/config/obstacle_detector_ros1.yaml"/>
+  <arg name="input_topic" default="/cloud_registered"/>
+  <arg name="marker_topic" default="/cluster_boxes"/>
+  <arg name="info_topic" default="/cluster_info"/>
+  <arg name="steel_bar_info_topic" default="/steel_bar_info"/>
+  <arg name="tracking_frame" default="camera_init"/>
+  <arg name="target_frame" default="camera_init"/>
+  <arg name="preset" default="fast"/>
+
+  <node name="lidar_obstacle_detector" pkg="lidar_obstacle_detector"
+        type="obstacle_detector_node" output="screen">
+    <rosparam command="load" file="$(arg config)"/>
+    <param name="lidar_points_topic" value="$(arg input_topic)"/>
+    <param name="markers_topic" value="$(arg marker_topic)"/>
+    <param name="info_topic" value="$(arg info_topic)"/>
+    <param name="steel_bar_info_topic" value="$(arg steel_bar_info_topic)"/>
+    <param name="tracking_frame" value="$(arg tracking_frame)"/>
+    <param name="bbox_target_frame" value="$(arg target_frame)"/>
+    <param name="preset" value="$(arg preset)"/>
+    <param name="detector_method" value="clustering"/>
+    <param name="use_tracking" value="true"/>
+    <param name="occupancy_enabled" value="true"/>
+  </node>
+</launch>
