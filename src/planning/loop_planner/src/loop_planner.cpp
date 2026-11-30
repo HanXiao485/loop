@@ -165,6 +165,7 @@ class SteelBarPlannerNode {
       // ------- 运行时参数 -------
       // 话题与坐标系配置。
     pnh_.param<std::string>("steel_bar_info_topic", steel_bar_info_topic_, std::string("/steel_bar_info"));
+    pnh_.param<std::string>("input_cluster_topic", input_cluster_topic_, std::string("/cluster_boxes"));
     pnh_.param<std::string>("odom_topic", odom_topic_, std::string("/Odometry"));
     pnh_.param<std::string>("path_topic", path_topic_, std::string("/loop_planner_path"));
     pnh_.param<std::string>("clicked_point_topic", clicked_point_topic_, std::string("/clicked_point"));
@@ -181,6 +182,7 @@ class SteelBarPlannerNode {
     pnh_.param<int>("max_goal_count", max_goal_count_, 3);
       // TF 变换等待超时时间（秒）。
     pnh_.param<double>("tf_timeout", tf_timeout_, 0.1);
+    pnh_.param<double>("click_box_tolerance", click_box_tolerance_, 0.05);
       // 是否发布调试可视化标记。
     pnh_.param<bool>("publish_debug_marker", publish_debug_marker_, false);
 
@@ -203,6 +205,7 @@ class SteelBarPlannerNode {
       // 将潜在风险参数裁剪到安全范围。
     sample_count_ = std::max(2, sample_count_);
     tf_timeout_ = std::max(0.0, tf_timeout_);
+    click_box_tolerance_ = std::max(0.0, click_box_tolerance_);
     start_tangent_length_ratio_ = std::max(0.0, start_tangent_length_ratio_);
     start_tangent_length_max_ = std::max(0.0, start_tangent_length_max_);
     end_tangent_length_ratio_ = std::max(0.0, end_tangent_length_ratio_);
@@ -216,11 +219,15 @@ class SteelBarPlannerNode {
 
     odom_sub_ = nh_.subscribe(odom_topic_, 10, &SteelBarPlannerNode::odomCallback, this);
     info_sub_ = nh_.subscribe(steel_bar_info_topic_, 10, &SteelBarPlannerNode::infoCallback, this);
+    cluster_boxes_sub_ =
+      nh_.subscribe(input_cluster_topic_, 10, &SteelBarPlannerNode::clusterBoxesCallback, this);
     clicked_point_sub_ = nh_.subscribe(clicked_point_topic_, 10, &SteelBarPlannerNode::clickedPointCallback, this);
     selected_id_pub_ = nh_.advertise<std_msgs::Int32>(selected_id_topic_, 1, true);
 
     ROS_INFO("[loop_planner] odom_topic=%s", odom_topic_.c_str());
     ROS_INFO("[loop_planner] steel_bar_info_topic=%s", steel_bar_info_topic_.c_str());
+    ROS_INFO("[loop_planner] input_cluster_topic=%s click_box_tolerance=%.3f",
+         input_cluster_topic_.c_str(), click_box_tolerance_);
     ROS_INFO("[loop_planner] path_topic=%s", path_topic_.c_str());
     ROS_INFO("[loop_planner] clicked_point_topic=%s selected_id_topic=%s",
          clicked_point_topic_.c_str(), selected_id_topic_.c_str());
@@ -237,11 +244,23 @@ class SteelBarPlannerNode {
   }
 
  private:
+  void clusterBoxesCallback(const visualization_msgs::MarkerArrayConstPtr& msg) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    latest_cluster_boxes_.clear();
+    for (const auto& marker : msg->markers) {
+      if (marker.action == visualization_msgs::Marker::ADD &&
+          marker.type == visualization_msgs::Marker::CUBE &&
+          marker.ns == "cluster_box") {
+        latest_cluster_boxes_.push_back(marker);
+      }
+    }
+  }
+
   void clickedPointCallback(const geometry_msgs::PointStampedConstPtr& msg) {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (!have_bars_) {
-      ROS_WARN_THROTTLE(2.0, "[loop_planner] no steel-bar detections received on %s",
-                        steel_bar_info_topic_.c_str());
+    if (latest_cluster_boxes_.empty()) {
+      ROS_WARN_THROTTLE(2.0, "[loop_planner] no recognition boxes received on %s",
+                        input_cluster_topic_.c_str());
       return;
     }
     if (msg->header.frame_id.empty()) {
@@ -249,49 +268,56 @@ class SteelBarPlannerNode {
       return;
     }
 
-    std::string target_frame = path_frame_id_;
-    if (target_frame.empty()) {
-      target_frame = latest_info_.frame_id;
-    }
-
     geometry_msgs::PoseStamped clicked_pose;
     clicked_pose.header = msg->header;
     clicked_pose.pose.position = msg->point;
     clicked_pose.pose.orientation.w = 1.0;
 
-    geometry_msgs::PoseStamped clicked_in_frame;
-    if (!transformPoseToFrame(clicked_pose, target_frame, clicked_in_frame)) {
-      ROS_WARN_THROTTLE(2.0, "[loop_planner] cannot transform clicked point from %s to %s",
-                        msg->header.frame_id.c_str(), target_frame.c_str());
-      return;
-    }
-
     int selected_id = -1;
     double best_distance = std::numeric_limits<double>::max();
-    for (const auto& bar : latest_bars_) {
-      Eigen::Vector3d direction;
-      Eigen::Vector3d center;
-      if (!transformDirectionToFrame(bar, target_frame, direction, center)) {
+    for (const auto& box : latest_cluster_boxes_) {
+      geometry_msgs::PoseStamped clicked_in_box_frame;
+      if (!transformPoseToFrame(clicked_pose, box.header.frame_id, clicked_in_box_frame)) {
         continue;
       }
 
-      const double distance = (center - pointToEigen(clicked_in_frame.pose.position)).norm();
+      Eigen::Quaterniond orientation = quaternionToEigen(box.pose.orientation);
+      if (!std::isfinite(orientation.norm()) || orientation.norm() < 1e-6) {
+        orientation = Eigen::Quaterniond::Identity();
+      } else {
+        orientation.normalize();
+      }
+      const Eigen::Vector3d delta =
+          pointToEigen(clicked_in_box_frame.pose.position) - pointToEigen(box.pose.position);
+      const Eigen::Vector3d local = orientation.conjugate() * delta;
+      const Eigen::Vector3d half_size(
+          0.5 * box.scale.x + click_box_tolerance_,
+          0.5 * box.scale.y + click_box_tolerance_,
+          0.5 * box.scale.z + click_box_tolerance_);
+      if ((local.array().abs() > half_size.array()).any()) {
+        continue;
+      }
+
+      const double distance = delta.norm();
       if (distance < best_distance) {
         best_distance = distance;
-        selected_id = bar.id;
+        selected_id = box.id;
       }
     }
 
     if (selected_id < 0) {
-      ROS_WARN_THROTTLE(2.0, "[loop_planner] clicked point did not match a steel bar");
+      ROS_WARN_THROTTLE(2.0, "[loop_planner] clicked point is outside all recognition boxes");
       return;
     }
 
+    selected_bar_id_ = selected_id;
+    have_selected_bar_ = true;
     std_msgs::Int32 selected_id_msg;
     selected_id_msg.data = selected_id;
     selected_id_pub_.publish(selected_id_msg);
     ROS_INFO("[loop_planner] RViz clicked point selected steel bar id=%d distance=%.3f",
              selected_id, best_distance);
+    tryPublishPathLocked();
   }
 
   void odomCallback(const nav_msgs::OdometryConstPtr& msg) {
@@ -602,23 +628,34 @@ class SteelBarPlannerNode {
     const Eigen::Quaterniond start_q = quaternionToEigen(start_in_frame.pose.orientation);
     Eigen::Vector3d start_forward = safeNormalize(start_q * Eigen::Vector3d::UnitX());
 
-    std::vector<SteelBarCandidate> bars_to_publish;
+    std::vector<SteelBarCandidate> bars_to_publish =
+        sortedBarsByDistance(start_in_frame, target_frame);
+    if (have_selected_bar_) {
+      const auto selected = std::find_if(
+          bars_to_publish.begin(), bars_to_publish.end(),
+          [&](const SteelBarCandidate& bar) { return bar.id == selected_bar_id_; });
+      if (selected != bars_to_publish.end()) {
+        std::rotate(bars_to_publish.begin(), selected, std::next(selected));
+      }
+    }
+
     if (publish_all_paths_) {
-      // 发布最近的 N 个候选目标。
-      bars_to_publish = sortedBarsByDistance(start_in_frame, target_frame);
+      // 发布最近的 N 个候选目标；已点击的识别框始终排在首位。
       if (max_goal_count_ > 0 && static_cast<int>(bars_to_publish.size()) > max_goal_count_) {
         bars_to_publish.resize(static_cast<std::size_t>(max_goal_count_));
       }
     } else {
-      // 只发布最近的 1 个候选目标。
-      bars_to_publish = sortedBarsByDistance(start_in_frame, target_frame);
-      if (!bars_to_publish.empty()) {
+      // 已点击时只规划该框；未点击时保留最近目标作为候选，但不发布主规划轨迹。
+      if (!bars_to_publish.empty() &&
+          (!have_selected_bar_ || bars_to_publish.front().id == selected_bar_id_)) {
         bars_to_publish.resize(1);
+      } else {
+        bars_to_publish.clear();
       }
     }
 
     visualization_msgs::MarkerArray curve_markers;
-    bool primary_published = false;
+    bool selected_path_published = false;
     std::size_t published_count = 0;
 
     for (const auto& bar : bars_to_publish) {
@@ -639,10 +676,10 @@ class SteelBarPlannerNode {
         continue;
       }
 
-      if (!primary_published) {
-        // 主输出话题始终发布第一条有效路径。
+      if (have_selected_bar_ && bar.id == selected_bar_id_) {
+        // 主规划话题只发布 RViz 点击选中的识别框轨迹。
         path_pub_.publish(path);
-        primary_published = true;
+        selected_path_published = true;
       }
 
       if (publish_all_paths_) {
@@ -677,12 +714,18 @@ class SteelBarPlannerNode {
     if (published_count == 0) {
       ROS_WARN_THROTTLE(2.0, "[loop_planner] no valid steel-bar path was published");
     }
+    if (have_selected_bar_ && !selected_path_published) {
+      ROS_WARN_THROTTLE(2.0,
+                        "[loop_planner] selected recognition box id=%d is not available in the latest detections",
+                        selected_bar_id_);
+    }
   }
 
   ros::NodeHandle nh_;
   ros::NodeHandle pnh_;
   ros::Subscriber odom_sub_;
   ros::Subscriber info_sub_;
+  ros::Subscriber cluster_boxes_sub_;
   ros::Subscriber clicked_point_sub_;
   ros::Publisher path_pub_;
   ros::Publisher selected_id_pub_;
@@ -697,8 +740,10 @@ class SteelBarPlannerNode {
   nav_msgs::Odometry latest_odom_;
   SteelBarInfo latest_info_;
   std::vector<SteelBarCandidate> latest_bars_;
+  std::vector<visualization_msgs::Marker> latest_cluster_boxes_;
 
   std::string steel_bar_info_topic_;
+  std::string input_cluster_topic_;
   std::string odom_topic_;
   std::string path_topic_;
   std::string clicked_point_topic_;
@@ -713,6 +758,7 @@ class SteelBarPlannerNode {
   int max_goal_count_ = 3;
   // TF 查询超时时间（秒）。
   double tf_timeout_ = 0.1;
+  double click_box_tolerance_ = 0.05;
   // 是否发布 RViz 调试标记（目标球体 + 曲线路径条）。
   bool publish_debug_marker_ = false;
   // Bezier 起点切向参数（控制点 P1 调参）。
@@ -730,6 +776,8 @@ class SteelBarPlannerNode {
   // 数据就绪标志。
   bool have_odom_ = false;
   bool have_bars_ = false;
+  bool have_selected_bar_ = false;
+  int selected_bar_id_ = -1;
 };
 
 int main(int argc, char** argv) {

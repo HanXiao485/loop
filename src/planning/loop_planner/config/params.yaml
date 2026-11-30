@@ -50,6 +50,7 @@ goal_z_offset: 1.0
 steel_bar_info_topic: /steel_bar_info  # 钢条检测节点输出的结构化信息话题。
 clicked_point_topic: /clicked_point  # RViz Publish Point 输出的话题。
 selected_id_topic: /selected_cluster_id  # 选中的钢条 ID 输出话题。
+click_box_tolerance: 0.05  # 点击识别框时三轴边界的容差，单位米。
 path_topic: /loop_planner_path  # 规划输出路径话题前缀。
 path_frame_id: "camera_init"  # 规划坐标系；默认与感知侧 tracking_frame 保持一致。如需切换到 odom 或 map，请同步检查 TF 链。
 
@@ -66,4 +67,4 @@ end_tangent_length_max: 1.5  # 终点切向控制长度上限，单位米。
 goal_endpoint_mode: upper  # 钢条终点选择策略：upper 表示选择更高的顶点，nearest 表示选择更靠近无人机的一端。
 goal_position_bias_x: 0.0  # 终点在 path_frame_id 坐标系 X 方向的偏置，单位米。
 goal_position_bias_y: 0.0  # 终点在 path_frame_id 坐标系 Y 方向的偏置，单位米。
-goal_position_bias_z: 1.0  # 终点在 path_frame_id 坐标系 Z 方向的偏置，单位米。
+goal_position_bias_z: 0.0  # 直接使用感知消息给出的框内最大 Z 点作为规划终点。
