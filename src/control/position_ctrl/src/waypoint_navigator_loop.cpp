@@ -1000,6 +1000,11 @@ public:
                         else
                         {
                             // 有航点可用，切换到执行状态，先进行偏航检查
+                            if (current_wp_index == 0)
+                            {
+                                last_target_raw_ =
+                                    get_target_raw(get_current_pos(), getCurrentYaw());
+                            }
                             state = YAW_ADJUST;
                             ROS_INFO("Starting waypoint execution");
                             target_raw = last_target_raw_;
