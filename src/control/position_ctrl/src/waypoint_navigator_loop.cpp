@@ -86,6 +86,12 @@ public:
     ros::Subscriber photo_state_sub;
     ros::Subscriber rc_sub;
     ros::Subscriber base_link_map_sub;
+    ros::Subscriber alignment_sub_;
+    bool require_alignment_ready_ = true;
+    bool alignment_ready_ = false;
+    bool alignment_hold_ = false;
+    ros::WallTime alignment_wall_;
+    geometry_msgs::PoseStamped alignment_hold_pose_;
 
     // 发布者
     ros::Publisher local_pos_pub;
@@ -220,6 +226,9 @@ public:
         check_area = ObstacleCheckArea(check_length, check_width, check_safety_margin);
 
         init_params();
+        nh.param("require_alignment_ready", require_alignment_ready_, true);
+        alignment_sub_ = nh.subscribe("/lio_map_align/ready", 1,
+                          &WaypointNavigator::alignmentCallback, this);
 
         // 初始化订阅者
         waypoints_sub =
@@ -270,7 +279,17 @@ public:
 
     void waypointsCallback(const mavros_msgs::WaypointList::ConstPtr& msg)
     {
+        if (require_alignment_ready_ && !alignmentHealthy())
+        {
+            ROS_WARN("Rejecting waypoints while map alignment is unavailable");
+            return;
+        }
         waypoints = *msg;
+        // for (auto& waypoint : waypoints.waypoints)
+        // {
+        //     waypoint.x_lat = -waypoint.x_lat;
+        //     waypoint.y_long = -waypoint.y_long;
+        // }
         waypoints_received = true;
         ROS_INFO("Received %lu waypoints", waypoints.waypoints.size());
 
@@ -286,6 +305,18 @@ public:
     {
         current_state = *msg;
         in_offboard = (current_state.mode == "OFFBOARD");
+    }
+
+    bool alignmentHealthy() const
+    {
+        return alignment_ready_ && !alignment_wall_.isZero() &&
+            (ros::WallTime::now() - alignment_wall_).toSec() < 1.0;
+    }
+
+    void alignmentCallback(const std_msgs::Bool::ConstPtr& message)
+    {
+        alignment_ready_ = message->data;
+        alignment_wall_ = ros::WallTime::now();
     }
 
     void localPositionCallback(const geometry_msgs::PoseStamped::ConstPtr& msg)
@@ -958,6 +989,36 @@ public:
                 }
             }
 
+            if (require_alignment_ready_ && !alignmentHealthy() && state != STATE_MANUAL)
+            {
+                const auto& position = current_pose.pose.position;
+                const bool valid_hold_pose = current_pose.header.frame_id == "map" &&
+                    !current_pose.header.stamp.isZero() &&
+                    std::abs((ros::Time::now() - current_pose.header.stamp).toSec()) < 1.0 &&
+                    std::isfinite(position.x) && std::isfinite(position.y) && std::isfinite(position.z);
+                if (!alignment_hold_ && valid_hold_pose)
+                {
+                    alignment_hold_pose_ = current_pose;
+                    alignment_hold_ = true;
+                }
+                waypoints_received = false;
+                waypoints.waypoints.clear();
+                current_wp_index = 0;
+                smooth_traj_initialized_ = false;
+                state = STATE_AUTO_WAIT_WAYPOINTS;
+                waypoint_stop(true);
+                if (in_offboard && valid_hold_pose && alignment_hold_)
+                {
+                    alignment_hold_pose_.header.stamp = ros::Time::now();
+                    local_pos_pub.publish(alignment_hold_pose_);
+                }
+                ROS_ERROR_THROTTLE(1.0, "Map alignment unavailable: mission cancelled, holding; reselect target after recovery");
+                ros::spinOnce();
+                rate.sleep();
+                continue;
+            }
+            alignment_hold_ = false;
+
             // 计算控制位置
             // 使用switch-case处理状态
             switch (state)
@@ -1000,6 +1061,11 @@ public:
                         else
                         {
                             // 有航点可用，切换到执行状态，先进行偏航检查
+                            if (current_wp_index == 0)
+                            {
+                                last_target_raw_ =
+                                    get_target_raw(get_current_pos(), getCurrentYaw());
+                            }
                             state = YAW_ADJUST;
                             ROS_INFO("Starting waypoint execution");
                             target_raw = last_target_raw_;

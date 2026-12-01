@@ -1,6 +1,7 @@
 #include <ros/ros.h>
 #include <nav_msgs/Path.h>
 #include <std_msgs/Int32.h>
+#include <std_msgs/Bool.h>
 #include <geometry_msgs/PoseStamped.h>
 #include <mavros_msgs/Waypoint.h>
 #include <mavros_msgs/WaypointList.h>
@@ -57,6 +58,7 @@ class ClusterBoxWaypointPlanner {
     pnh_.param<int>("sample_count", sample_count_, 10);
     pnh_.param<bool>("publish_only_once_per_id", publish_only_once_per_id_, true);
     pnh_.param<double>("tf_timeout", tf_timeout_, 0.1);
+    pnh_.param<bool>("require_alignment_ready", require_alignment_ready_, false);
 
     if (sample_count_ < 2) {
       sample_count_ = 2;
@@ -68,6 +70,10 @@ class ClusterBoxWaypointPlanner {
     waypoint_pub_ = nh_.advertise<mavros_msgs::WaypointList>(waypoint_topic_, 10, true);
     waypoint_viz_pub_ = nh_.advertise<nav_msgs::Path>(waypoint_viz_topic_, 10, true);
     selected_id_sub_ = nh_.subscribe(selected_id_topic_, 10, &ClusterBoxWaypointPlanner::selectedIdCallback, this);
+    ready_sub_ = nh_.subscribe("/lio_map_align/ready", 1,
+                  &ClusterBoxWaypointPlanner::readyCallback, this);
+    retry_timer_ = nh_.createWallTimer(ros::WallDuration(0.1),
+                     &ClusterBoxWaypointPlanner::retryCallback, this);
 
     ROS_INFO("[cluster_box_waypoint_planner] selected_id_topic=%s", selected_id_topic_.c_str());
     ROS_INFO("[cluster_box_waypoint_planner] path_topic=%s_<id>", path_topic_.c_str());
@@ -82,6 +88,27 @@ class ClusterBoxWaypointPlanner {
   }
 
  private:
+  void readyCallback(const std_msgs::BoolConstPtr& message) {
+    if (require_alignment_ready_ && alignment_ready_ && !message->data) {
+      pending_publish_ = false;
+      have_selected_id_ = false;
+      have_path_ = false;
+    }
+    alignment_ready_ = message->data;
+    ready_wall_ = ros::WallTime::now();
+  }
+
+  void retryCallback(const ros::WallTimerEvent&) {
+    if (require_alignment_ready_ && alignment_ready_ &&
+        (ros::WallTime::now() - ready_wall_).toSec() > 1.0) {
+      alignment_ready_ = false;
+      pending_publish_ = false;
+      have_selected_id_ = false;
+      have_path_ = false;
+    }
+    tryPublishSelectedWaypoint();
+  }
+
   void selectedIdCallback(const std_msgs::Int32ConstPtr& msg) {
     if (msg->data < 0) {
       ROS_WARN("[cluster_box_waypoint_planner] ignore negative selected_cluster_id=%d", msg->data);
@@ -120,13 +147,20 @@ class ClusterBoxWaypointPlanner {
 
     latest_path_ = *msg;
     have_path_ = true;
+    if (!publish_only_once_per_id_) {
+      pending_publish_ = true;
+    }
     tryPublishSelectedWaypoint();
   }
 
   bool transformPose(const geometry_msgs::PoseStamped& input,
                      const std::string& target_frame,
                      geometry_msgs::PoseStamped& output) const {
-    if (target_frame.empty() || input.header.frame_id.empty() || input.header.frame_id == target_frame) {
+    if (input.header.frame_id.empty()) {
+      ROS_WARN_THROTTLE(2.0, "Rejecting path pose with empty frame_id");
+      return false;
+    }
+    if (target_frame.empty() || input.header.frame_id == target_frame) {
       output = input;
       if (!target_frame.empty()) {
         output.header.frame_id = target_frame;
@@ -147,6 +181,11 @@ class ClusterBoxWaypointPlanner {
   bool resamplePath(const nav_msgs::Path& input_path,
                     mavros_msgs::WaypointList& waypoint_list,
                     nav_msgs::Path* waypoint_path) const {
+    if (require_alignment_ready_ && (input_path.header.stamp.isZero() ||
+        std::abs((ros::Time::now() - input_path.header.stamp).toSec()) > 2.0)) {
+      ROS_WARN_THROTTLE(2.0, "Rejecting path with stale or zero timestamp");
+      return false;
+    }
     if (input_path.poses.empty()) {
       ROS_WARN("[cluster_box_waypoint_planner] selected path is empty");
       return false;
@@ -161,9 +200,13 @@ class ClusterBoxWaypointPlanner {
     std::vector<geometry_msgs::PoseStamped> poses_in_frame;
     poses_in_frame.reserve(input_path.poses.size());
     for (const auto& pose : input_path.poses) {
+      const auto& position = pose.pose.position;
+      if (!std::isfinite(position.x) || !std::isfinite(position.y) || !std::isfinite(position.z)) {
+        return false;
+      }
       geometry_msgs::PoseStamped transformed_pose;
       if (!transformPose(pose, target_frame, transformed_pose)) {
-        continue;
+        return false;
       }
       poses_in_frame.push_back(transformed_pose);
     }
@@ -261,6 +304,10 @@ class ClusterBoxWaypointPlanner {
   }
 
   void tryPublishSelectedWaypoint() {
+    if (require_alignment_ready_ && (!alignment_ready_ || ready_wall_.isZero() ||
+        (ros::WallTime::now() - ready_wall_).toSec() > 1.0)) {
+      return;
+    }
     if (!have_selected_id_ || !pending_publish_ || !have_path_) {
       return;
     }
@@ -285,15 +332,18 @@ class ClusterBoxWaypointPlanner {
              first_waypoint.z_alt,
              first_waypoint.param4);
 
-    if (publish_only_once_per_id_) {
-      pending_publish_ = false;
-    }
+    pending_publish_ = false;
   }
 
   ros::NodeHandle nh_;
   ros::NodeHandle pnh_;
   ros::Subscriber selected_id_sub_;
   ros::Subscriber path_sub_;
+  ros::Subscriber ready_sub_;
+  ros::WallTimer retry_timer_;
+  ros::WallTime ready_wall_;
+  bool alignment_ready_ = false;
+  bool require_alignment_ready_ = false;
   ros::Publisher waypoint_pub_;
   ros::Publisher waypoint_viz_pub_;
   tf2_ros::Buffer tf_buffer_;

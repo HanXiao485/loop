@@ -6,8 +6,15 @@
   <maintainer email="rxl@todo.todo">rxl</maintainer>
   <license>TODO</license>
   <buildtool_depend>catkin</buildtool_depend>
+  <depend>geometry_msgs</depend>
+  <depend>livox_ros_driver</depend>
+  <depend>message_filters</depend>
+  <depend>nav_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
   <build_depend>roscpp</build_depend>
   <build_depend>rospy</build_depend>
+  <depend>tf2_ros</depend>
   <build_export_depend>roscpp</build_export_depend>
   <build_export_depend>rospy</build_export_depend>
   <exec_depend>roscpp</exec_depend>

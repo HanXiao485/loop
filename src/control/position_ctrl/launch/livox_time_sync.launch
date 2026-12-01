@@ -1,0 +1,20 @@
+<launch>
+  <arg name="mode" default="receipt" />
+  <arg name="explicit_offset_sec" default="0.0" />
+  <arg name="reset_tolerance_sec" default="0.5" />
+  <arg name="lidar_input" default="/livox/lidar" />
+  <arg name="imu_input" default="/livox/imu" />
+  <arg name="lidar_output" default="/livox/ros_time/lidar" />
+  <arg name="imu_output" default="/livox/ros_time/imu" />
+
+  <node pkg="position_ctrl" type="livox_time_sync"
+        name="livox_time_sync" output="screen" required="true">
+    <param name="mode" type="string" value="$(arg mode)" />
+    <param name="explicit_offset_sec" type="double" value="$(arg explicit_offset_sec)" />
+    <param name="reset_tolerance_sec" type="double" value="$(arg reset_tolerance_sec)" />
+    <param name="lidar_input" type="string" value="$(arg lidar_input)" />
+    <param name="imu_input" type="string" value="$(arg imu_input)" />
+    <param name="lidar_output" type="string" value="$(arg lidar_output)" />
+    <param name="imu_output" type="string" value="$(arg imu_output)" />
+  </node>
+</launch>

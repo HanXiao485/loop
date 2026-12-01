@@ -7,7 +7,8 @@ path_topic: /loop_planner_path
 
 waypoint_topic: /waypointslist
 waypoint_viz_topic: /waypointslist_viz
-output_frame_id: ""
+output_frame_id: "map"
+require_alignment_ready: true
 publish_only_once_per_id: true
 
 # Number of resampled waypoints taken from the selected path.

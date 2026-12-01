@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<launch>
+    <arg name="localization_odom_topic" default="/Odometry" />
+    <arg name="mavros_odom_topic" default="/mavros/local_position/odom" />
+    <arg name="parent_frame" default="map" />
+    <arg name="child_frame" default="camera_init" />
+    <arg name="sample_count" default="100" />
+    <arg name="publish_mode" default="dynamic" />
+    <arg name="time_source" default="header" />
+
+    <node pkg="position_ctrl" type="lio_map_align" name="lio_map_align" output="screen">
+        <param name="localization_odom_topic" value="$(arg localization_odom_topic)" />
+        <param name="mavros_odom_topic" value="$(arg mavros_odom_topic)" />
+        <param name="parent_frame" value="$(arg parent_frame)" />
+        <param name="child_frame" value="$(arg child_frame)" />
+        <param name="sample_count" value="$(arg sample_count)" />
+        <param name="publish_mode" value="$(arg publish_mode)" />
+        <param name="time_source" value="$(arg time_source)" />
+        <param name="localization_body_frame" value="body" />
+        <param name="mavros_body_frame" value="base_link" />
+        <rosparam param="base_link_to_body_xyz">[0.0, 0.0, 0.0]</rosparam>
+        <rosparam param="base_link_to_body_rpy">[0.0, 0.0, 0.0]</rosparam>
+        <param name="max_time_difference" value="0.05" />
+        <param name="max_translation_residual" value="0.5" />
+        <param name="max_rotation_residual" value="0.35" />
+    </node>
+</launch>

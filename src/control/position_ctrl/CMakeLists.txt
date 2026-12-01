@@ -13,8 +13,15 @@ message(STATUS "---------------------------------------------------")
 
 ## Find catkin macros and libraries
 find_package(catkin REQUIRED COMPONENTS
+  geometry_msgs
+  livox_ros_driver
+  message_filters
+  nav_msgs
   roscpp
   rospy
+  sensor_msgs
+  std_msgs
+  tf2_ros
 )
 find_package(Eigen3 REQUIRED) 
 
@@ -24,7 +31,7 @@ add_compile_options(-std=c++17)
 catkin_package(
   INCLUDE_DIRS include
 #  LIBRARIES manager_gui
-  CATKIN_DEPENDS roscpp rospy
+  CATKIN_DEPENDS geometry_msgs livox_ros_driver message_filters nav_msgs roscpp rospy sensor_msgs std_msgs tf2_ros
 #  DEPENDS system_lib
 )
 
@@ -48,6 +55,18 @@ target_link_libraries(velocity_limit ${catkin_LIBRARIES})
 
 add_executable(waypoint_navigator_loop src/waypoint_navigator_loop.cpp)
 target_link_libraries(waypoint_navigator_loop ${catkin_LIBRARIES})
+
+add_executable(lio_map_align src/lio_map_align.cpp)
+add_dependencies(lio_map_align ${catkin_EXPORTED_TARGETS})
+target_link_libraries(lio_map_align ${catkin_LIBRARIES})
+
+add_executable(livox_time_sync src/livox_time_sync.cpp)
+add_dependencies(livox_time_sync ${catkin_EXPORTED_TARGETS})
+target_link_libraries(livox_time_sync ${catkin_LIBRARIES})
+
+install(TARGETS lio_map_align livox_time_sync
+  RUNTIME DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
+)
 
 # Mark other files for installation (e.g. launch and bag files, etc.)
 install(DIRECTORY
