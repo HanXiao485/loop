@@ -10,7 +10,7 @@ resizing and ROS publication run on CPU; model inference runs on GPU.
 
 Install TensorRT/CUDA development libraries and OpenCV 4 before building.
 Run from the workspace root. Python dependencies are only needed for offline
-model conversion, reference tests and the retained Python CPU implementation:
+model conversion and the retained Python CPU implementation:
 
 ```bash
 source /opt/ros/noetic/setup.bash
@@ -65,12 +65,10 @@ VKITTI training-domain predictions should be checked against measured ranges.
 
 ## Checks
 
-The Python unit tests cover the retained CPU implementation's image helpers,
-not the C++ TensorRT backend. GPU validation above used live ROS output and a
+GPU validation above used live ROS output and a
 same-input comparison of the serialized engine against the original ONNX.
 
 ```bash
-python3 src/perception/cam_depth/test/test_preprocessing.py
 rostopic hz /cam_depth/depth
 rosrun image_view image_view image:=/cam_depth/depth_visualization
 ```
