@@ -1,21 +1,22 @@
 <launch>
-  <rosparam command="load" file="$(find cam_depth)/config/cam_depth.yaml"/>
-
   <arg name="image_topic" default="/cam_detection/image_raw"/>
   <arg name="depth_topic" default="/cam_depth/depth"/>
   <arg name="depth_visualization_topic" default="/cam_depth/depth_visualization"/>
-  <arg name="model_path" default="$(find cam_depth)/model/depth_anything_v2_metric_vkitti_vits.onnx"/>
   <arg name="input_width" default="518"/>
   <arg name="input_height" default="518"/>
   <arg name="max_depth_m" default="80.0"/>
+  <arg name="engine_path" default="$(find cam_depth)/model/depth_anything_v2_metric_vkitti_vits_trt.engine"/>
+  <arg name="gpu_device" default="0"/>
 
-  <node pkg="cam_depth" type="depth_anything_node" name="cam_depth" output="screen">
+  <node pkg="cam_depth" type="depth_anything_node" name="cam_depth" output="screen" required="true">
+    <rosparam command="load" file="$(find cam_depth)/config/cam_depth.yaml" subst_value="true"/>
     <param name="image_topic" value="$(arg image_topic)"/>
     <param name="depth_topic" value="$(arg depth_topic)"/>
     <param name="depth_visualization_topic" value="$(arg depth_visualization_topic)"/>
-    <param name="model_path" value="$(arg model_path)"/>
     <param name="input_width" value="$(arg input_width)"/>
     <param name="input_height" value="$(arg input_height)"/>
     <param name="max_depth_m" value="$(arg max_depth_m)"/>
+    <param name="engine_path" value="$(arg engine_path)"/>
+    <param name="gpu_device" value="$(arg gpu_device)"/>
   </node>
 </launch>
