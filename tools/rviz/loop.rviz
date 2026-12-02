@@ -26,7 +26,7 @@ Panels:
   - Class: rviz/Time
     Name: Time
     SyncMode: 0
-    SyncSource: ""
+    SyncSource: Image
 Preferences:
   PromptSaveOnExit: true
 Toolbars:
@@ -146,7 +146,8 @@ Visualization Manager:
       Marker Topic: /cluster_boxes
       Name: detection_box
       Namespaces:
-        {}
+        cluster_box: true
+        cluster_text: true
       Queue Size: 100
       Value: true
     - Alpha: 1
@@ -340,7 +341,7 @@ Visualization Manager:
   Global Options:
     Background Color: 48; 48; 48
     Default Light: true
-    Fixed Frame: map
+    Fixed Frame: camera_init
     Frame Rate: 30
   Name: root
   Tools:
@@ -364,7 +365,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz/Orbit
-      Distance: 8.887890815734863
+      Distance: 7.274192810058594
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -372,17 +373,17 @@ Visualization Manager:
         Value: false
       Field of View: 0.7853981852531433
       Focal Point:
-        X: 1.2721402645111084
-        Y: 0.17862272262573242
-        Z: 1.0782866477966309
+        X: 0.26894381642341614
+        Y: 0.36639121174812317
+        Z: 0.8696463108062744
       Focal Shape Fixed Size: true
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 0.6397963762283325
+      Pitch: 0.4147965908050537
       Target Frame: <Fixed Frame>
-      Yaw: 3.4434680938720703
+      Yaw: 3.1234679222106934
     Saved: ~
 Window Geometry:
   Displays:
