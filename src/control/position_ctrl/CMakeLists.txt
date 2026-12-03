@@ -16,11 +16,14 @@ find_package(catkin REQUIRED COMPONENTS
   geometry_msgs
   livox_ros_driver
   message_filters
+  mavros_msgs
   nav_msgs
   roscpp
   rospy
   sensor_msgs
   std_msgs
+  tf2
+  tf2_geometry_msgs
   tf2_ros
 )
 find_package(Eigen3 REQUIRED) 
@@ -31,7 +34,7 @@ add_compile_options(-std=c++17)
 catkin_package(
   INCLUDE_DIRS include
 #  LIBRARIES manager_gui
-  CATKIN_DEPENDS geometry_msgs livox_ros_driver message_filters nav_msgs roscpp rospy sensor_msgs std_msgs tf2_ros
+  CATKIN_DEPENDS geometry_msgs livox_ros_driver message_filters mavros_msgs nav_msgs roscpp rospy sensor_msgs std_msgs tf2 tf2_geometry_msgs tf2_ros
 #  DEPENDS system_lib
 )
 

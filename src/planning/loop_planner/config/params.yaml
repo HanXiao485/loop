@@ -67,4 +67,4 @@ end_tangent_length_max: 1.5  # 终点切向控制长度上限，单位米。
 goal_endpoint_mode: upper  # 钢条终点选择策略：upper 表示选择更高的顶点，nearest 表示选择更靠近无人机的一端。
 goal_position_bias_x: 0.0  # 终点在 path_frame_id 坐标系 X 方向的偏置，单位米。
 goal_position_bias_y: 0.0  # 终点在 path_frame_id 坐标系 Y 方向的偏置，单位米。
-goal_position_bias_z: 0.0  # 直接使用感知消息给出的框内最大 Z 点作为规划终点。
+goal_position_bias_z: 1.0  # 直接使用感知消息给出的框内最大 Z 点作为规划终点。

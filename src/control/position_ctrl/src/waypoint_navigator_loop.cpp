@@ -9,6 +9,11 @@
 #include <nav_msgs/OccupancyGrid.h>
 #include <geometry_msgs/PoseStamped.h>
 #include <std_msgs/Int8.h>
+#include <std_msgs/Int32.h>
+#include <std_msgs/String.h>
+#include <std_msgs/Float64MultiArray.h>
+#include <ros/callback_queue.h>
+#include <tf2_ros/transform_listener.h>
 #include <mavros_msgs/SetMode.h>
 #include <mavros_msgs/CommandBool.h>
 #include <tf2/LinearMath/Quaternion.h>
@@ -17,7 +22,11 @@
 #include <functional>
 #include <Eigen/Dense>
 #include <cmath>
+#include <algorithm>
+#include <memory>
+#include <vector>
 #include "position_ctrl/velocity_planner.hpp"
+#include "position_ctrl/waypoint_tf_cycle.hpp"
 
 // 定义避障检测区域参数
 struct ObstacleCheckArea
@@ -79,6 +88,8 @@ public:
     std::string waypoint_tracking_mode_;
     double pure_pursuit_max_acceleration_;
 
+    ros::CallbackQueue waypoint_queue_;
+
     // 订阅者
     ros::Subscriber waypoints_sub;
     ros::Subscriber state_sub;
@@ -92,6 +103,24 @@ public:
     bool alignment_hold_ = false;
     ros::WallTime alignment_wall_;
     geometry_msgs::PoseStamped alignment_hold_pose_;
+    waypoint_tf::Cycle tf_cycle_;
+    tf2_ros::Buffer tf_buffer_;
+    tf2_ros::TransformListener tf_listener_;
+    ros::Subscriber selection_sub_;
+    ros::Publisher tf_status_pub_;
+    ros::Publisher tf_timing_pub_;
+    geometry_msgs::PoseStamped raw_control_pose_;
+    ros::WallTime feedback_wall_;
+    bool control_healthy_ = false;
+    bool mission_accepting_ = false;
+    bool waypoint_authorized_ = false;
+    ros::WallTime waypoint_authorized_wall_;
+    bool planning_target_valid_ = false;
+    double lookup_ms_ = 0.0;
+    double conversion_ms_ = 0.0;
+    bool lookup_attempted_ = false;
+    bool lookup_failed_ = false;
+    bool land_requested_ = false;
 
     // 发布者
     ros::Publisher local_pos_pub;
@@ -148,6 +177,7 @@ public:
 public:
     WaypointNavigator(ros::NodeHandle nh_)
         : nh(nh_)
+        , tf_listener_(tf_buffer_)
         , velocity_planner_ptr(nullptr)
         , acceptance_radius(0.2)
         , altitude_acceptance_radius(0.2)
@@ -175,6 +205,7 @@ public:
         , smooth_traj_initialized_(false)  //防止轨迹短时出现二次规划
         , smooth_traj_wp_index_(-1)
         , smooth_traj_duration_(0.0)
+        , waypoint_initialized_(false)
     {
         // 获取参数
         nh.param("acceptance_radius", acceptance_radius, 0.2);
@@ -226,13 +257,27 @@ public:
         check_area = ObstacleCheckArea(check_length, check_width, check_safety_margin);
 
         init_params();
-        nh.param("require_alignment_ready", require_alignment_ready_, true);
-        alignment_sub_ = nh.subscribe("/lio_map_align/ready", 1,
+        tf_cycle_.config.load(nh);
+        require_alignment_ready_ = tf_cycle_.config.require_ready;
+        if (control_rate_ <= 0 || !std::isfinite(default_velocity_) || default_velocity_ <= 0.0 ||
+            (control_mode_ != 0 && control_mode_ != 1) ||
+            (waypoint_tracking_mode_ != "pure_pursuit" &&
+             waypoint_tracking_mode_ != "mission_planner" &&
+             waypoint_tracking_mode_ != "positon_planner"))
+            throw std::invalid_argument("invalid control rate or navigation mode");
+        target_raw.header.frame_id = tf_cycle_.config.planning_frame;
+        alignment_sub_ = nh.subscribe(tf_cycle_.config.ready_topic, 1,
                           &WaypointNavigator::alignmentCallback, this);
+        selection_sub_ = nh.subscribe("/selected_cluster_id", 1,
+                          &WaypointNavigator::selectionCallback, this);
+        tf_status_pub_ = nh.advertise<std_msgs::String>("tf_status", 1, true);
+        tf_timing_pub_ = nh.advertise<std_msgs::Float64MultiArray>("tf_timing", 10);
 
         // 初始化订阅者
-        waypoints_sub =
-            nh.subscribe("/waypointslist", 10, &WaypointNavigator::waypointsCallback, this);
+        ros::NodeHandle waypoint_node(nh);
+        waypoint_node.setCallbackQueue(&waypoint_queue_);
+        waypoints_sub = waypoint_node.subscribe("/waypointslist", 1,
+                                              &WaypointNavigator::waypointsCallback, this);
         state_sub = nh.subscribe("/mavros/state", 10, &WaypointNavigator::stateCallback, this);
         local_pos_sub = nh.subscribe("/mavros/local_position/pose", 10,
                                      &WaypointNavigator::localPositionCallback, this);
@@ -279,12 +324,30 @@ public:
 
     void waypointsCallback(const mavros_msgs::WaypointList::ConstPtr& msg)
     {
-        if (require_alignment_ready_ && !alignmentHealthy())
+        const double trigger_age = (ros::WallTime::now() - waypoint_authorized_wall_).toSec();
+        if (!control_healthy_ || !waypoint_authorized_ || waypoint_authorized_wall_.isZero() ||
+            trigger_age < 0.0 || trigger_age > tf_cycle_.config.task_trigger_timeout)
         {
-            ROS_WARN("Rejecting waypoints while map alignment is unavailable");
+            waypoint_authorized_ = false;
+            ROS_WARN("Rejecting waypoints: healthy control and a fresh selection are required");
             return;
         }
+        waypoint_authorized_ = false;
+        if (msg->waypoints.empty()) return;
+        for (const auto& waypoint : msg->waypoints) {
+            if (!std::isfinite(waypoint.x_lat) || !std::isfinite(waypoint.y_long) ||
+                !std::isfinite(waypoint.z_alt) || !std::isfinite(waypoint.param4) ||
+                !std::isfinite(waypoint.param1) || !std::isfinite(waypoint.param3)) return;
+        }
         waypoints = *msg;
+        mission_accepting_ = true;
+        tf_cycle_.beginMission();
+        current_wp_index = 0;
+        smooth_traj_initialized_ = false;
+        waypoint_initialized_ = false;
+        velocity_planner_ptr.reset();
+        action_in_progress = false;
+        state = auto_mode_requested ? STATE_AUTO_WAIT_WAYPOINTS : STATE_MANUAL;
         // for (auto& waypoint : waypoints.waypoints)
         // {
         //     waypoint.x_lat = -waypoint.x_lat;
@@ -309,8 +372,18 @@ public:
 
     bool alignmentHealthy() const
     {
-        return alignment_ready_ && !alignment_wall_.isZero() &&
-            (ros::WallTime::now() - alignment_wall_).toSec() < 1.0;
+        return !require_alignment_ready_ || (alignment_ready_ && !alignment_wall_.isZero() &&
+            (ros::WallTime::now() - alignment_wall_).toSec() < tf_cycle_.config.max_alignment_age);
+    }
+
+    void selectionCallback(const std_msgs::Int32::ConstPtr& message)
+    {
+        if (message->data < 0 || !control_healthy_ || !alignmentHealthy()) return;
+        waypoint_authorized_ = true;
+        waypoint_authorized_wall_ = ros::WallTime::now();
+        std_msgs::String status;
+        status.data = "selection authorized";
+        tf_status_pub_.publish(status);
     }
 
     void alignmentCallback(const std_msgs::Bool::ConstPtr& message)
@@ -321,7 +394,8 @@ public:
 
     void localPositionCallback(const geometry_msgs::PoseStamped::ConstPtr& msg)
     {
-        current_pose = *msg;
+        raw_control_pose_ = *msg;
+        feedback_wall_ = ros::WallTime::now();
     }
 
     void photoStateCallback(const std_msgs::Int8::ConstPtr& msg)
@@ -337,6 +411,7 @@ public:
     void rcCallback(const mavros_msgs::RCIn::ConstPtr& msg)
     {
         // 更新RC通道值
+        if (msg->channels.size() < 8) return;
         rc_channels = msg->channels[7];
 
         // 通道7值高于阈值表示请求自动模式
@@ -433,6 +508,16 @@ public:
         return position_reached && yaw_reached;
     }
 
+    Eigen::Vector3d boundedDirectTarget(const Eigen::Vector3d& desired) const
+    {
+        const Eigen::Vector3d previous(last_target_raw_.position.x,
+            last_target_raw_.position.y, last_target_raw_.position.z);
+        const Eigen::Vector3d delta = desired - previous;
+        const double step = std::min(default_velocity_ / control_rate_,
+                                     tf_cycle_.config.max_target_step * 0.5);
+        return previous + delta * std::min(1.0, step / std::max(delta.norm(), 1e-9));
+    }
+
     void publishSetpoint()
     {
         // if (current_wp_index >= waypoints.waypoints.size())
@@ -444,11 +529,17 @@ public:
 
         geometry_msgs::PoseStamped target;
         target.header.stamp = ros::Time::now();
-        target.header.frame_id = "local";
+        target.header.frame_id = tf_cycle_.config.planning_frame;
 
         target.pose.position.x = wp.x_lat;
         target.pose.position.y = wp.y_long;
         target.pose.position.z = wp.z_alt;
+        if (control_mode_ == 0) {
+            const Eigen::Vector3d position = boundedDirectTarget(get_target_pos());
+            target.pose.position.x = position.x();
+            target.pose.position.y = position.y();
+            target.pose.position.z = position.z();
+        }
 
         // 设置偏航角
         if (wp.param4 != 0.0)
@@ -468,12 +559,16 @@ public:
 
     void publishSetpoint(geometry_msgs::PoseStamped target)
     {
-        local_pos_pub.publish(target);
+        geometry_msgs::PoseStamped output;
+        if (tf_cycle_.outputPose(target, output, ros::Time::now())) local_pos_pub.publish(output);
+        else cancelForFault();
     }
 
     void pub_setpoint_raw_local(mavros_msgs::PositionTarget target)
     {
-        setpoint_raw_local_pub.publish(target);
+        mavros_msgs::PositionTarget output;
+        if (tf_cycle_.outputRaw(target, output, ros::Time::now())) setpoint_raw_local_pub.publish(output);
+        else cancelForFault();
     }
 
     void pub_setpoint_raw_local()
@@ -645,6 +740,10 @@ public:
     {
         // 计算AB方向向量并归一化
         Eigen::Vector3d ab_norm = line_b - line_a;
+        if (ab_norm.norm() < 1e-9) {
+            res = line_b;
+            return false;
+        }
         ab_norm.normalize();  // Eigen自动处理零向量情况[7](@ref)
 
         /* 计算球心到线段的垂足点
@@ -758,7 +857,7 @@ public:
     {
         geometry_msgs::PoseStamped target_pose;
         target_pose.header.stamp = ros::Time::now();
-        target_pose.header.frame_id = "local";
+        target_pose.header.frame_id = tf_cycle_.config.planning_frame;
         target_pose.pose.position.x = target_pos(0);
         target_pose.pose.position.y = target_pos(1);
         target_pose.pose.position.z = target_pos(2);
@@ -779,13 +878,13 @@ public:
     {
         mavros_msgs::PositionTarget target_raw;
         target_raw.header.stamp = ros::Time::now();
-        target_raw.header.frame_id = "local";
+        target_raw.header.frame_id = tf_cycle_.config.planning_frame;
         target_raw.coordinate_frame = 1;
         target_raw.type_mask =
             mavros_msgs::PositionTarget::IGNORE_VX + mavros_msgs::PositionTarget::IGNORE_VY +
             mavros_msgs::PositionTarget::IGNORE_VZ + mavros_msgs::PositionTarget::IGNORE_AFX +
             mavros_msgs::PositionTarget::IGNORE_AFY + mavros_msgs::PositionTarget::IGNORE_AFZ +
-            mavros_msgs::PositionTarget::FORCE;
+            mavros_msgs::PositionTarget::FORCE + mavros_msgs::PositionTarget::IGNORE_YAW_RATE;
         target_raw.position.x = target_pos(0);
         target_raw.position.y = target_pos(1);
         target_raw.position.z = target_pos(2);
@@ -800,7 +899,7 @@ public:
     {
         mavros_msgs::PositionTarget target_raw;
         target_raw.header.stamp = ros::Time::now();
-        target_raw.header.frame_id = "local";
+        target_raw.header.frame_id = tf_cycle_.config.planning_frame;
         target_raw.coordinate_frame = 1;
         target_raw.type_mask =
             // mavros_msgs::PositionTarget::IGNORE_VX + mavros_msgs::PositionTarget::IGNORE_VY +
@@ -951,7 +1050,7 @@ public:
 
     void run()
     {
-        ros::Rate rate(control_rate_);  // 50 Hz
+        ros::WallRate rate(control_rate_);  // 50 Hz
 
         // 等待FCU连接，系统初始化
         while (ros::ok() && !current_state.connected)
@@ -969,6 +1068,99 @@ public:
         // 主循环
         while (ros::ok())
         {
+            const ros::WallTime cycle_started = ros::WallTime::now();
+            ros::spinOnce();
+            const ros::WallTime started = ros::WallTime::now();
+            controlStep();
+            std_msgs::Float64MultiArray timing;
+            timing.data = {lookup_ms_, conversion_ms_,
+                (ros::WallTime::now() - started).toSec() * 1000.0,
+                lookup_attempted_ ? 1.0 : 0.0, lookup_failed_ ? 1.0 : 0.0,
+                (ros::WallTime::now() - cycle_started).toSec() * 1000.0};
+            tf_timing_pub_.publish(timing);
+            rate.sleep();
+        }
+    }
+
+    bool updateControlFrame()
+    {
+        geometry_msgs::TransformStamped snapshot;
+        lookup_ms_ = 0.0;
+        conversion_ms_ = 0.0;
+        lookup_failed_ = false;
+        lookup_attempted_ = false;
+        if (tf_cycle_.config.enabled && alignmentHealthy()) {
+            lookup_attempted_ = true;
+            const ros::WallTime started = ros::WallTime::now();
+            try {
+                snapshot = tf_buffer_.lookupTransform(tf_cycle_.config.control_frame,
+                    tf_cycle_.config.planning_frame, ros::Time(0), ros::Duration(0));
+            } catch (const tf2::TransformException& exception) {
+                lookup_failed_ = true;
+                tf_cycle_.fail(exception.what());
+            }
+            lookup_ms_ = (ros::WallTime::now() - started).toSec() * 1000.0;
+            if (lookup_failed_) return false;
+        }
+        const ros::WallTime started = ros::WallTime::now();
+        const bool healthy = tf_cycle_.update(snapshot, raw_control_pose_, current_pose,
+            alignment_ready_, alignment_wall_, feedback_wall_, ros::Time::now(), started);
+        conversion_ms_ += (ros::WallTime::now() - started).toSec() * 1000.0;
+        return healthy;
+    }
+
+    void publishFaultHold()
+    {
+        const bool feedback_valid = tf_cycle_.feedbackValid(raw_control_pose_, ros::Time::now(),
+                                                           feedback_wall_, ros::WallTime::now());
+        if (!alignment_hold_ && feedback_valid) {
+            alignment_hold_pose_ = raw_control_pose_;
+            alignment_hold_ = true;
+            tf_cycle_.holdPosition(alignment_hold_pose_.pose.position);
+        }
+        if (alignment_hold_ && feedback_valid && in_offboard) {
+            alignment_hold_pose_.header.stamp = ros::Time::now();
+            local_pos_pub.publish(alignment_hold_pose_);
+        }
+    }
+
+    void cancelForFault()
+    {
+        control_healthy_ = false;
+        mission_accepting_ = false;
+        waypoint_authorized_ = false;
+        planning_target_valid_ = false;
+        waypoint_queue_.clear();
+        waypoints_received = false;
+        waypoints.waypoints.clear();
+        current_wp_index = 0;
+        smooth_traj_initialized_ = false;
+        waypoint_initialized_ = false;
+        velocity_planner_ptr.reset();
+        action_in_progress = false;
+        photo_in_progress = false;
+        photo_done = false;
+        land_requested_ = false;
+        if (state != STATE_MANUAL) {
+            state = STATE_AUTO_WAIT_WAYPOINTS;
+            waypoint_stop(true);
+            publishFaultHold();
+        }
+        std_msgs::String status;
+        status.data = tf_cycle_.error;
+        tf_status_pub_.publish(status);
+        ROS_ERROR_THROTTLE(1.0, "Control transform fault: %s; reselect target after recovery",
+                           status.data.c_str());
+    }
+
+    void controlStep()
+    {
+            if (!updateControlFrame()) {
+                cancelForFault();
+                return;
+            }
+            control_healthy_ = true;
+            waypoint_queue_.callAvailable(ros::WallDuration(0));
             // ROS_INFO("IN MAIN LOOP, current state: %d", state);
             // ROS_INFO("auto_mode_requested: %d", auto_mode_requested);
             // 处理状态切换
@@ -989,35 +1181,20 @@ public:
                 }
             }
 
-            if (require_alignment_ready_ && !alignmentHealthy() && state != STATE_MANUAL)
-            {
-                const auto& position = current_pose.pose.position;
-                const bool valid_hold_pose = current_pose.header.frame_id == "map" &&
-                    !current_pose.header.stamp.isZero() &&
-                    std::abs((ros::Time::now() - current_pose.header.stamp).toSec()) < 1.0 &&
-                    std::isfinite(position.x) && std::isfinite(position.y) && std::isfinite(position.z);
-                if (!alignment_hold_ && valid_hold_pose)
-                {
-                    alignment_hold_pose_ = current_pose;
-                    alignment_hold_ = true;
-                }
-                waypoints_received = false;
-                waypoints.waypoints.clear();
-                current_wp_index = 0;
-                smooth_traj_initialized_ = false;
-                state = STATE_AUTO_WAIT_WAYPOINTS;
-                waypoint_stop(true);
-                if (in_offboard && valid_hold_pose && alignment_hold_)
-                {
-                    alignment_hold_pose_.header.stamp = ros::Time::now();
-                    local_pos_pub.publish(alignment_hold_pose_);
-                }
-                ROS_ERROR_THROTTLE(1.0, "Map alignment unavailable: mission cancelled, holding; reselect target after recovery");
-                ros::spinOnce();
-                rate.sleep();
-                continue;
+            if (!mission_accepting_ && state != STATE_MANUAL) {
+                publishFaultHold();
+                return;
             }
-            alignment_hold_ = false;
+            if (waypoints_received && alignment_hold_) {
+                alignment_hold_ = false;
+                last_waypoint_ = init_last_waypoint();
+            }
+            if (state != STATE_MANUAL && !planning_target_valid_) {
+                target_raw = get_target_raw(get_current_pos(), getCurrentYaw());
+                target_pose = current_pose;
+                last_target_raw_ = target_raw;
+                planning_target_valid_ = true;
+            }
 
             // 计算控制位置
             // 使用switch-case处理状态
@@ -1033,6 +1210,8 @@ public:
                     waypoints.waypoints.clear();
                     waypoint_stop(true);
                     smooth_traj_initialized_ = false;
+                    waypoint_initialized_ = false;
+                    planning_target_valid_ = false;
                     break;
                 }
 
@@ -1081,7 +1260,7 @@ public:
                     {
                         // 所有航点已完成
                         state = STATE_AUTO_MISSION_COMPLETE;
-                        return;
+                        break;
                     }
 
                     // 检查是否到达当前航点
@@ -1165,10 +1344,9 @@ public:
 
                     mavros_msgs::Waypoint wp = waypoints.waypoints[current_wp_index];
 
-                    mavros_msgs::PositionTarget target;
-                    target.header.stamp = ros::Time::now();
-                    target.header.frame_id = "local";
-                    target.coordinate_frame = mavros_msgs::PositionTarget::FRAME_LOCAL_NED;
+                    mavros_msgs::PositionTarget target = get_target_raw(
+                        Eigen::Vector3d(last_target_raw_.position.x, last_target_raw_.position.y,
+                                        last_target_raw_.position.z), last_target_raw_.yaw);
 
                     double current_yaw = getCurrentYaw();
                     double yaw_error = wp.param4 - current_yaw;
@@ -1196,7 +1374,7 @@ public:
                         else
                             target.yaw = get_yaw_des(current_yaw, false);
 
-                        hover_pose.pose.orientation = tf2::toMsg(tf2::Quaternion(0, 0, target.yaw));
+                        hover_pose = get_target_pose(get_current_pos(), target.yaw);
                         target_raw = target;
                     }
                     else
@@ -1273,21 +1451,16 @@ public:
                     // 起飞状态处理函数
                     mavros_msgs::Waypoint wp = waypoints.waypoints[current_wp_index];
 
-                    mavros_msgs::PositionTarget target;
-                    target.header.stamp = ros::Time::now();
-                    target.header.frame_id = "local";
-                    target.coordinate_frame = mavros_msgs::PositionTarget::FRAME_LOCAL_NED;
-                    target.position.x = wp.x_lat;
-                    target.position.y = wp.y_long;
-                    target.position.z = wp.z_alt;
-                    target.yaw = wp.param4;
+                    mavros_msgs::PositionTarget target = get_target_raw(
+                        boundedDirectTarget(get_target_pos()), wp.param4);
                     target_raw = target;
                     if (current_pose.pose.position.z >= wp.z_alt - 0.1)
                     {
                         last_waypoint_ = waypoints.waypoints[current_wp_index];
                         current_wp_index++;
-                        state = STATE_AUTO_WAIT_WAYPOINTS;
-                        target_raw = last_target_raw_;
+                        state = current_wp_index >= static_cast<int>(waypoints.waypoints.size()) ?
+                            STATE_AUTO_MISSION_COMPLETE : STATE_AUTO_WAIT_WAYPOINTS;
+                        last_target_raw_ = target_raw;
                         ROS_INFO("Takeoff complete, moving to STATE_AUTO_WAIT_WAYPOINTS");
                     }
                     ROS_INFO("Taking off, current altitude: %.2f m", current_pose.pose.position.z);
@@ -1300,16 +1473,10 @@ public:
                     nav_state_ = 9;  // LAND
                     // 降落状态处理函数
                     ROS_INFO("Mission complete, landing...");
-                    setMode("AUTO.LAND");
+                    if (!land_requested_) land_requested_ = setMode("AUTO.LAND");
                     // 等待降落完成后回到等待航点状态
-                    while (current_state.armed)
-                    {
-                        std_msgs::Int8 nav_state_pub_msg;
-                        nav_state_pub_msg.data = nav_state_;
-                        nav_state_pub.publish(nav_state_pub_msg);
-                        ros::Duration(1).sleep();
-                        ros::spinOnce();
-                    }
+                    if (current_state.armed) break;
+                    land_requested_ = false;
 
                     // 降落完成，切换回等待航点状态
                     state = STATE_AUTO_WAIT_WAYPOINTS;
@@ -1325,30 +1492,43 @@ public:
 
             // 防撞急停检测
             geometry_msgs::PoseStamped next_waypoint;
+            next_waypoint = target_pose;
+            if (current_wp_index < static_cast<int>(waypoints.waypoints.size()))
+                next_waypoint = get_target_pose(get_target_pos(), get_target_yaw());
             if (current_pose.pose.position.z > 0.5 && emergency_stop_switch &&
                 checkObstacleOnPathBodyFrame(current_pose, next_waypoint, grid_map,
                                              rotate_angle_threshold, check_area))
             {
-                target_raw.position.x = last_target_raw_.position.x;
-                target_raw.position.y = last_target_raw_.position.y;
-                target_raw.position.z = last_target_raw_.position.z;
-                target_raw.yaw = last_target_raw_.yaw;
+                target_raw = get_target_raw(Eigen::Vector3d(last_target_raw_.position.x,
+                    last_target_raw_.position.y, last_target_raw_.position.z), last_target_raw_.yaw);
+                target_pose = get_target_pose(Eigen::Vector3d(target_raw.position.x,
+                    target_raw.position.y, target_raw.position.z), target_raw.yaw);
                 ROS_INFO_THROTTLE(1.0, "emergency stop!");
                 nav_state_ = 6;  // EMERGENCY_STOP
             }
 
             // 发布控制指令
-            if (state != STATE_MANUAL)
+            if (state != STATE_MANUAL && state != LAND && planning_target_valid_)
             {
+                if (state != STATE_AUTO_EXECUTE_WAYPOINT || nav_state_ == 6)
+                    target_pose = get_target_pose(Eigen::Vector3d(target_raw.position.x,
+                        target_raw.position.y, target_raw.position.z), target_raw.yaw);
+                const ros::WallTime started = ros::WallTime::now();
                 // 发布当前目标位置
-                if (control_mode_ == 0)
+                if (control_mode_ == 0) {
                     publishSetpoint(target_pose);
+                    if (control_healthy_)
+                        target_raw = get_target_raw(Eigen::Vector3d(target_pose.pose.position.x,
+                            target_pose.pose.position.y, target_pose.pose.position.z), getYaw(target_pose));
+                }
                 else if (control_mode_ == 1)
                     pub_setpoint_raw_local(target_raw);
                 else
                     ROS_ERROR("control_mode_ error!");
+                conversion_ms_ += (ros::WallTime::now() - started).toSec() * 1000.0;
             }
 
+                    if (!control_healthy_) return;
             last_target_raw_ = target_raw;
             // if (nav_state_ != last_nav_state_)
             {
@@ -1358,9 +1538,6 @@ public:
                 last_nav_state_ = nav_state_;
             }
 
-            ros::spinOnce();
-            rate.sleep();
-        }
     }
     bool checkObstacleOnPathBodyFrame(const geometry_msgs::PoseStamped& current_pose,
                                       const geometry_msgs::PoseStamped& next_waypoint,
@@ -1368,6 +1545,12 @@ public:
                                       const double& angle_threshold,
                                       const ObstacleCheckArea& check_area = ObstacleCheckArea())
     {
+        if (!std::isfinite(grid_map.info.resolution) || grid_map.info.resolution <= 0.0 ||
+            grid_map.info.width == 0 || grid_map.info.height == 0 ||
+            static_cast<std::size_t>(grid_map.info.width) * grid_map.info.height != grid_map.data.size()) {
+            ROS_WARN_THROTTLE(1.0, "Missing or invalid body obstacle grid; holding target");
+            return true;
+        }
         // ROS_INFO_THROTTLE(1.0, "---------------------------------");
         // 1. 计算到下一个航点的距离和方向（世界坐标系）
         double dx = next_waypoint.pose.position.x - current_pose.pose.position.x;
@@ -1623,6 +1806,7 @@ public:
     }
 };
 
+#ifndef WAYPOINT_NAVIGATOR_LOOP_NO_MAIN
 int main(int argc, char** argv)
 {
     ros::init(argc, argv, "waypoint_navigator");
@@ -1633,3 +1817,4 @@ int main(int argc, char** argv)
 
     return 0;
 }
+#endif

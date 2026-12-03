@@ -13,7 +13,7 @@ loop_rate_hz: 30.0
 timeout_ms: 1000
 
 # Manual exposure time in microseconds; 0 keeps the camera's current setting.
-exposure_time_us: 10.0
+exposure_time_us: 100000.0
 exposure_auto: false
 
 # Usually auto-read from camera. Keep 0 to auto.

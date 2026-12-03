@@ -15,6 +15,22 @@ emergency_stop_switch: true # 防撞急停开关
 distance_to_target_threshold: 0.1 # 目标点到达刹车阈值
 waypoint_tracking_mode: "positon_planner" # Options: "pure_pursuit"：纯跟踪模式，"mission_planner"：px4航线模式 "positon_planner":位置控制模式
 
+require_alignment_ready: true
+tf_transform:
+  enabled: true
+  planning_frame: camera_init
+  control_frame: map
+  alignment_ready_topic: /lio_map_align/ready
+  static_transform: false
+  task_trigger_timeout: 3.0
+  max_tf_age: 0.2
+  max_alignment_age: 1.0
+  max_feedback_age: 0.5
+  max_future_skew: 0.05
+  max_translation_step: 0.5
+  max_rotation_step: 0.35
+  max_target_step: 0.75
+
 position_ctrl:
   max_velocity: 0.5 # 暂未使用
   max_acceleration: 1.0 # mission_planner
